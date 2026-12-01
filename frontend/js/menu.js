@@ -4,7 +4,7 @@
 // ======================================================
 
 const PER_PAGE      = 6;                        // 6 produk per halaman
-const FALLBACK_IMG  = "assets/cafe-latte.png";  // Gambar fallback
+const PLACEHOLDER_MENU = "assets/Placeholder Menu.svg";  // Dipakai bila menu TIDAK punya foto di database
 
 const FOLDER_GAMBAR = "assets/";
 
@@ -58,7 +58,7 @@ function ambilBadge(label) {
 
 function urlGambar(g) {
   const s = String(g || "").trim();
-  if (!s) return FALLBACK_IMG;
+  if (!s) return PLACEHOLDER_MENU;   // tidak ada foto di database -> placeholder
   if (/^(https?:)?\/\//i.test(s) || s.startsWith("/") || s.startsWith("data:") || s.includes("/")) {
     return s;
   }
@@ -87,57 +87,65 @@ function jumlahHalaman() {
 // ======================================================
 function tampilkanSkeletonMenu() {
   if (!elGrid) return;
-  let skeletonHTML = "";
-  for (let i = 0; i < 6; i++) {
-    skeletonHTML += `
-      <div class="menu-item" style="background-color: #C8C8C8; border-radius: 30px; position: relative;">
-        <div class="menu-card" style="background-color: #2d5f2e; opacity: 0.8; position: absolute; top: 21px; left: 21px; width: 293.12px; height: 375.79px; border-top-right-radius: 70px; border-bottom-left-radius: 70px; padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between;">
-          <div class="skel" style="width: 100%; height: 210px; border-radius: 12px; background: #457847; animation: pulse 0.9s ease-in-out infinite; margin-top: 15px;"></div>
-          <div class="meta" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
-            <span class="skel-teks" style="width: 60%; height: 20px; background: #457847; border-radius: 4px; animation: pulse 0.9s ease-in-out infinite;"></span>
-            <span class="skel-teks" style="width: 40px; height: 35px; background: #FFE77B; opacity: 0.7; animation: pulse 0.9s ease-in-out infinite;"></span>
-          </div>
-        </div>
-      </div>
-    `;
+  // 6 kartu putih + pager bulat putih (sesuai assets/skeleton_menu.png)
+  elGrid.innerHTML = '<div class="menu-item skel-kartu" aria-hidden="true"></div>'.repeat(6);
+  if (elPager) {
+    elPager.innerHTML =
+      '<span class="skel-bulat" aria-hidden="true"></span>' +
+      '<span class="skel-titik" aria-hidden="true"></span>'.repeat(6) +
+      '<span class="skel-bulat" aria-hidden="true"></span>';
   }
-  elGrid.innerHTML = skeletonHTML;
 }
 
-// Pesan gagal di dalam kartu grid menu; skeleton kartu tetap tampil di bawahnya.
-function tampilkanGagalGrid(teks, onUlang) {
+// Banner merah penuh lebar di bawah navbar (sama seperti halaman Beranda & Gallery).
+// Hilang sendiri atau saat diklik; tanpa tombol Muat Ulang.
+function tampilkanBanner(teks) {
+  let wadah = document.getElementById("banner-gagal-wadah");
+  if (!wadah) {
+    wadah = document.createElement("div");
+    wadah.id = "banner-gagal-wadah";
+    document.body.appendChild(wadah);
+  }
+  if ([...wadah.children].some(el => el.textContent === teks)) return;
+
+  const nav = document.querySelector(".nav-acala");
+  const tinggi = nav ? Math.round(nav.getBoundingClientRect().height) : 70;
+  wadah.style.top = tinggi + "px";
+  wadah.style.setProperty("--tinggi-banner", tinggi + "px");
+
+  const banner = document.createElement("div");
+  banner.className = "banner-gagal";
+  banner.setAttribute("role", "alert");
+  banner.textContent = teks;
+
+  const tutup = () => {
+    banner.classList.remove("tampil");
+    setTimeout(() => banner.remove(), 300);
+  };
+  banner.addEventListener("click", tutup);
+  wadah.appendChild(banner);
+  requestAnimationFrame(() => banner.classList.add("tampil"));
+  setTimeout(tutup, 800);
+}
+
+// Gagal: skeleton kartu menu tetap tampil + banner merah di bawah navbar (tanpa tombol Muat Ulang).
+function tampilkanGagalGrid(teks) {
   if (!elGrid) return;
   tampilkanSkeletonMenu();
-  if (elPager) elPager.innerHTML = "";
-
-  const pesan = document.createElement("div");
-  pesan.className = "menu-gagal";
-  pesan.setAttribute("role", "alert");
-  pesan.style.cssText = "grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap; padding:12px 16px; background:#FF3A3A; color:#fff; font-weight:600; border-radius:12px;";
-  const span = document.createElement("span");
-  span.textContent = teks;
-  const tombol = document.createElement("button");
-  tombol.type = "button";
-  tombol.textContent = "Muat Ulang";
-  tombol.style.cssText = "border:0; border-radius:6px; padding:6px 16px; background:#fff; color:#FF3A3A; font-weight:700; cursor:pointer;";
-  tombol.addEventListener("click", () => { tombol.disabled = true; onUlang(); });
-  pesan.append(span, tombol);
-  elGrid.prepend(pesan);
+  tampilkanBanner(teks);
 }
-
 function tampilkanSkeletonKategori() {
   if (!elKategori) return;
-  let skelKatHTML = "";
-  for (let i = 0; i < 5; i++) {
-    skelKatHTML += `
-      <li style="background: rgba(45, 95, 46, 0.15) !important; animation: pulse 0.9s ease-in-out infinite; height: 38px; border-radius: 50px; margin-bottom: 8px;"></li>
-    `;
-  }
-  elKategori.innerHTML = skelKatHTML;
+  // Sidebar abu tua dengan 12 batang putih (sesuai assets/skeleton_menu.png)
+  const sisi = elKategori.closest("aside");
+  if (sisi) sisi.classList.add("skel-sidebar");
+  elKategori.innerHTML = '<li class="skel-bar" aria-hidden="true"></li>'.repeat(12);
 }
 
 function renderKategori() {
   if (!elKategori) return;
+  const sisi = elKategori.closest("aside");
+  if (sisi) sisi.classList.remove("skel-sidebar");
   elKategori.innerHTML = daftarKat.map(k => `
     <li class="${k === kategoriAktif ? "aktif" : ""}"
         data-kat="${esc(k)}"
@@ -471,7 +479,6 @@ async function muatGridKategori(animasi = false) {
   }
 
   tampilkanSkeletonMenu();
-  if (elPager) elPager.innerHTML = "";
   elGrid.setAttribute("aria-busy", "true");
 
   const rawMenu = await fetchData(`/menu?category_id=${kat.id}`);
@@ -481,7 +488,7 @@ async function muatGridKategori(animasi = false) {
   // fetchData mengembalikan null bila request gagal -> itu GAGAL, bukan "kategori kosong"
   const daftar = rawMenu === null ? null : ambilDaftar(rawMenu);
   if (!Array.isArray(daftar)) {
-    tampilkanGagalGrid("Gagal memuat menu", () => muatGridKategori(true));
+    tampilkanGagalGrid("Gagal Memuat Menu");
     return;
   }
 
@@ -494,11 +501,10 @@ async function muatGridKategori(animasi = false) {
 }
 
 // Sidebar kategori = kartu sendiri. Gagal: skeleton sidebar + skeleton grid tetap tampil,
-// pesan + "Muat Ulang" di grid (grid tidak tahu kategori mana yang harus dimuat).
+// banner merah "Gagal Memuat Kategori Menu" di bawah navbar.
 async function muatMenu() {
   tampilkanSkeletonKategori();
   tampilkanSkeletonMenu();
-  if (elPager) elPager.innerHTML = "";
   menuPerKat = {};
 
   const rawKategori = await fetchData("/menu-category");
@@ -506,7 +512,7 @@ async function muatMenu() {
 
   if (!Array.isArray(listKat)) {
     console.error("Gagal memuat kategori menu");
-    tampilkanGagalGrid("Gagal memuat menu", muatMenu);
+    tampilkanGagalGrid("Gagal Memuat Kategori Menu");
     return;
   }
 
