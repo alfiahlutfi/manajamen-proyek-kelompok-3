@@ -116,11 +116,26 @@ div.galeri-item.gagal { cursor: default; }
 /* Kotak yang fotonya belum siap: putih polos dan belum bisa diklik */
 .galeri-item.memuat { pointer-events: none; }
 
-/* Saat memuat: banner putih polos, tanpa judul (navbar & footer tampil normal) */
-.galeri-hero.memuat { background: #fff; }
+/* Saat memuat (sesuai assets/skeleton_gallery.png): banner abu tua #696969 dengan satu balok putih
+   di tempat judul (kiri 14,6% / lebar 70,6% / atas 24,8% / tinggi 9,3% dari banner). */
+.galeri-hero.memuat { background: #696969; }
 .galeri-hero.memuat .galeri-hero__bg { visibility: hidden; }
-.galeri-hero.memuat::before, .galeri-hero.memuat h1 { display: none; }
+.galeri-hero.memuat::before { display: none; }
+.galeri-hero.memuat h1 {
+  left: 14.6%; top: 24.8%; width: 70.6%; height: 9.3%;
+  background: #fff; border-radius: clamp(4px, .6vw, 10px);
+  color: transparent; font-size: 0; text-shadow: none; filter: none;
+}
+/* Area grid saat memuat: abu muda polos #D7D7D7 (bukan tekstur tembok), kotak putih di atasnya */
+.galeri-area:has(.galeri-skel) { background: #D7D7D7; }
+
+/* Foto banner (foto pertama) kosong / gagal dimuat: kotak biru muda + ikon gambar,
+   sama seperti kotak foto yang gagal di grid. Judul tetap tampil di atasnya. */
 .galeri-hero.gagal::before { display: none; }
+.galeri-hero.gagal .galeri-hero__bg {
+  opacity: 1;
+  background: #E0EDFF url("../assets/foto-gagal.svg") center / clamp(60px, 9vw, 130px) no-repeat;
+}
 
 /* Foto gagal: kotak biru muda + ikon gambar */
 .galeri-item.gagal { background: #E0EDFF; }
@@ -282,4 +297,61 @@ html { scrollbar-gutter: stable; }
 .galeri-popup__skel-teks.judul {
   display: block; width: 55%; height: 22px; margin: 0 auto;
   background: rgba(255, 255, 255, .6);
+}
+
+/* =========================================================
+   MODE STATIS: TANPA EFEK HOVER / ANIMASI LOADING
+   Kartu galeri tetap diam saat diarahkan kursor dan saat foto dimuat.
+========================================================= */
+.galeri-item,
+.galeri-item img,
+.galeri-item::before,
+.galeri-item::after,
+.galeri-item.muncul,
+.galeri-item.memuat,
+.galeri-hero__bg,
+.galeri-hero h1,
+.galeri-popup,
+.galeri-popup__kartu,
+.galeri-popup__skel-teks,
+.galeri-popup__skel-logo,
+.galeri-popup .galeri-skel-foto {
+  animation: none !important;
+  transition: none !important;
+}
+
+.galeri-item img,
+.galeri-item.memuat img,
+.galeri-item.muncul img {
+  opacity: 1 !important;
+  transform: none !important;
+  scale: 1 !important;
+}
+
+.galeri-item.muncul,
+.galeri-item.muncul:hover,
+.galeri-item.muncul:focus,
+.galeri-item.muncul:focus-visible,
+.galeri-item.memuat:hover,
+.galeri-item.memuat:focus,
+.galeri-item.memuat:focus-visible {
+  transform: none !important;
+  scale: 1 !important;
+  box-shadow: none !important;
+  z-index: auto;
+  outline: none;
+}
+
+.galeri-item.muncul::after,
+.galeri-item.muncul:hover::after,
+.galeri-item.muncul:focus-visible::after {
+  opacity: 0 !important;
+  display: none !important;
+}
+
+.galeri-popup__skel-teks,
+.galeri-popup__skel-logo,
+.galeri-popup .galeri-skel-foto {
+  animation: none !important;
+  opacity: 1 !important;
 }

@@ -115,28 +115,72 @@
     setTimeout(() => target.classList.remove("ev-sorot"), 2500);
   }
 
+  /* ---------- Banner gagal ---------- */
+  // Banner merah penuh lebar di bawah navbar (sama seperti halaman Beranda & Gallery).
+  // Hilang sendiri atau saat diklik; tanpa tombol Muat Ulang.
+  function tampilkanBanner(teks) {
+    let wadah = document.getElementById("banner-gagal-wadah");
+    if (!wadah) {
+      wadah = document.createElement("div");
+      wadah.id = "banner-gagal-wadah";
+      document.body.appendChild(wadah);
+    }
+    if ([...wadah.children].some(el => el.textContent === teks)) return;
+
+    const nav = document.querySelector(".nav-acala");
+    const tinggi = nav ? Math.round(nav.getBoundingClientRect().height) : 70;
+    wadah.style.top = tinggi + "px";
+    wadah.style.setProperty("--tinggi-banner", tinggi + "px");
+
+    const banner = document.createElement("div");
+    banner.className = "banner-gagal";
+    banner.setAttribute("role", "alert");
+    banner.textContent = teks;
+
+    const tutup = () => {
+      banner.classList.remove("tampil");
+      setTimeout(() => banner.remove(), 300);
+    };
+    banner.addEventListener("click", tutup);
+    wadah.appendChild(banner);
+    requestAnimationFrame(() => banner.classList.add("tampil"));
+    setTimeout(tutup, 800);
+  }
+
+  /* ---------- Foto polaroid di hero ---------- */
+  // Foto gagal dimuat / belum ada event -> kotak foto diganti placeholder biru (sesuai desain)
+  const polaroid = [...document.querySelectorAll(".ev-polaroid")];
+  function polaroidKosong(fig) {
+    if (fig.classList.contains("tanpa-foto")) return;
+    const img = fig.querySelector("img");
+    if (img) img.src = "assets/placeholder.png";
+    fig.classList.add("tanpa-foto");
+  }
+  polaroid.forEach((fig) => {
+    const img = fig.querySelector("img");
+    if (!img) return;
+    img.addEventListener("error", () => polaroidKosong(fig));
+    if (img.getAttribute("src") && img.complete && img.naturalWidth === 0) polaroidKosong(fig);
+  });
+
   /* ---------- Render ---------- */
   function tampilkanSkeleton() {
     grid.setAttribute("aria-busy", "true");
     grid.replaceChildren(...skeletonList());
   }
 
+  // Gagal: skeleton kartu event tetap tampil + banner merah "Gagal Memuat Event" (tanpa tombol Muat Ulang)
   function tampilkanGagal() {
-    const pesan = el("div", "ev-pesan");
-    pesan.setAttribute("role", "alert");
-    pesan.append(el("p", "", "Gagal memuat event"));
-    const btn = el("button", "ev-btn", "Muat Ulang");
-    btn.type = "button";
-    btn.addEventListener("click", () => { btn.disabled = true; muat(); });
-    pesan.append(btn);
-    grid.replaceChildren(pesan, ...skeletonList());   // skeleton tetap tampil saat gagal
+    grid.replaceChildren(...skeletonList());
     grid.setAttribute("aria-busy", "false");
+    tampilkanBanner("Gagal Memuat Event");
   }
 
   function tampilkanKosong() {
-    const p = el("div", "ev-pesan", "Belum ada event saat ini");
+    const p = el("div", "ev-pesan", "Belum ada event untuk saat ini");
     grid.replaceChildren(p);
     grid.setAttribute("aria-busy", "false");
+    polaroid.forEach(polaroidKosong);          // hero ikut menampilkan placeholder
   }
 
   function tampilkanDaftar(data, tujuan) {
@@ -153,10 +197,13 @@
     grid.replaceChildren(...nodes);
     grid.setAttribute("aria-busy", "false");
 
+    // Foto kosong atau gagal dimuat (404 / diblokir / jaringan putus): langsung tampilkan placeholder,
+    // tanpa pesan "Gagal Memuat Foto" dan tanpa tombol Muat Ulang.
     items.forEach((i) => {
-      if (window.Acala && Acala.media) Acala.media(i.img, i.src || "");   // placeholder / gagal muat foto
-      else if (!i.src) i.foto.classList.add("tanpa-foto");
-      else i.img.src = i.src;
+      const placeholder = () => { i.img.removeAttribute("src"); i.foto.classList.add("tanpa-foto"); };
+      if (!i.src) return placeholder();
+      i.img.addEventListener("error", placeholder, { once: true });
+      i.img.src = i.src;
     });
 
     const target = tujuan && !tidakDitemukan ? document.getElementById("event-" + tujuan) : null;
@@ -187,7 +234,7 @@
     } catch (err) {
       if (saya !== nomor) return;
       console.error("Gagal memuat event:", err);
-      // Gagal: skeleton kartu event tetap tampil, pesan + "Muat Ulang" di atasnya
+      // Gagal: skeleton kartu event tetap tampil + banner merah
       tampilkanGagal();
     }
   }

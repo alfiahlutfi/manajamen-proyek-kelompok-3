@@ -364,9 +364,13 @@ async function tampilkanAbout() {
 
   // Foto dipasang setelah teks; tidak menahan kartu lain
   const src = c.gambar_about || c.foto || "";
-  const fotoOk = await pasangFoto(document.querySelector(".foto-wrap.kiri"), src, "Tampak depan " + nama);
-  // Kalau datanya sendiri yang gagal (tidak ada alamat foto), cukup banner data deskripsi
-  if (src && !fotoOk) tampilkanBanner("Gagal Memuat Foto");
+  // Jika API /cafe gagal (!cafe): class "memuat" dibiarkan, jadi foto tetap skeleton seperti teksnya.
+  // Placeholder hanya dipakai bila API sukses tetapi file fotonya gagal dimuat.
+  if (cafe) {
+    const fotoOk = await pasangFoto(document.querySelector(".foto-wrap.kiri"), src, "Tampak depan " + nama);
+    // Kalau datanya sendiri yang gagal (tidak ada alamat foto), cukup banner data deskripsi
+    if (src && !fotoOk) tampilkanBanner("Gagal Memuat Foto");
+  }
 }
 
 /* =======================================================
@@ -385,8 +389,11 @@ async function tampilkanReservasi() {
   if (gagal) tampilkanBanner("Gagal Memuat Data Deskripsi");
 
   const src = r.foto || "";
-  const fotoOk = await pasangFoto(document.querySelector(".foto-wrap.kanan"), src, "Area indoor Café Ácala");
-  if (src && !fotoOk) tampilkanBanner("Gagal Memuat Foto");
+  // Jika API /reservasi gagal (!reservasi): foto tetap skeleton, tidak diganti placeholder
+  if (reservasi) {
+    const fotoOk = await pasangFoto(document.querySelector(".foto-wrap.kanan"), src, "Area indoor Café Ácala");
+    if (src && !fotoOk) tampilkanBanner("Gagal Memuat Foto");
+  }
 }
 
 /* =======================================================
@@ -455,10 +462,7 @@ async function isiLokasi() {
 
   // Tombol Maps
   const btnMaps = document.getElementById("btn-maps");
-  const linkMaps = String(
-  l.link_maps ||
-  "https://www.google.com/maps/search/?api=1&query=Jl.+Pasawahan,+Pasawahan,+Kuningan,+Jawa+Barat+45559"
-).trim();
+  const linkMaps = String(l.link_maps || "").trim();
   const linkOk = urlGoogleMaps(linkMaps);
 
   if (btnMaps) {
@@ -489,9 +493,10 @@ async function isiLokasi() {
   const petaOk = await pasangPeta(document.getElementById("peta"), mapUrl);
 
   if (petaOk) {
-      setPeta("ok");
+    setPeta("ok");
   } else {
-      setPeta("gagal", isiLokasi);
+    setPeta("akses");
+    tampilkanBanner("Google Maps Tidak Dapat Diakses");
   }
 }
 
@@ -509,7 +514,8 @@ async function tampilkanHero() {
 
   if (!judul || !slider || !bg || !btn) return;
 
-  // Gagal memuat: skeleton carousel tetap tampil + banner merah
+  // Carousel gagal dimuat (data tidak bisa diambil): skeleton tetap tampil + satu banner untuk carousel.
+  // Foto yang gagal tampil satu per satu TIDAK memunculkan banner, cukup diganti placeholder.
   if (!Array.isArray(carousel)) {
     tampilkanBanner("Gagal Memuat Foto Carousel");
     return;
@@ -541,20 +547,23 @@ async function tampilkanHero() {
   // Kartu dibuat SEKALI. Saat pindah, hanya kelas posisinya yang berganti,
   // sehingga CSS transition membuat kartu bergeser dan bertukar ukuran.
   slider.innerHTML = carousel.map((data, idx) => `
-    <button type="button" class="slide" data-idx="${idx}" aria-label="${esc(data.nama || "Event")}">
+    <button type="button" class="slide" data-idx="${idx}" data-memuat="1" aria-label="${esc(data.nama || "Event")}">
       <img src="${esc(cariGambar(data) || PLACEHOLDER_FOTO)}" alt="${esc(data.nama || "Event")}" draggable="false">
     </button>
   `).join("");
   const kartu = Array.from(slider.querySelectorAll(".slide"));
 
-  // Foto carousel gagal dimuat: slide memakai placeholder (lihat handler error global) + banner
-  let fotoGagal = false;
+  // Susunan khusus saat hanya ada 1 atau 2 event supaya tampilan tidak terlihat kosong di satu sisi
+  slider.classList.toggle("satu", n === 1);
+  slider.classList.toggle("dua", n === 2);
+
+  // Foto yang masih diunduh tampil sebagai blok putih (skeleton), bukan placeholder.
+  // Placeholder hanya dipakai bila foto tidak ada di database atau benar-benar gagal dimuat.
   kartu.forEach((el) => {
-    el.querySelector("img").addEventListener("error", () => {
-      if (fotoGagal) return;
-      fotoGagal = true;
-      tampilkanBanner("Gagal Memuat Foto Carousel");
-    });
+    const img = el.querySelector("img");
+    const selesai = () => el.removeAttribute("data-memuat");
+    if (img.complete) selesai();
+    else { img.addEventListener("load", selesai, { once: true }); img.addEventListener("error", selesai, { once: true }); }
   });
 
   // Posisi kartu terhadap event aktif (i)
@@ -567,14 +576,23 @@ async function tampilkanHero() {
     return "sembunyi";                  // cadangan jika event lebih dari 3
   }
 
-  // Latar: gambar baru ditumpuk di atas lalu di-fade-in; lapisan lama dibuang setelahnya
+  // Latar: gambar baru ditumpuk di atas lalu di-fade-in; lapisan lama dibuang setelahnya.
+  // Bila foto tidak ada / gagal dimuat, latar memakai placeholder (bukan hitam).
   function gantiLatar(url) {
     const lama = Array.from(bg.querySelectorAll(".hero-bg__layer"));
-    if (!url) { lama.forEach((l) => l.remove()); return; }
+    const pakaiPlaceholder = (el) => { el.style.backgroundImage = `url("${PLACEHOLDER_FOTO}")`; };
 
     const baru = document.createElement("div");
     baru.className = "hero-bg__layer";
-    baru.style.backgroundImage = `url("${url}")`;
+    if (url) {
+      baru.style.backgroundImage = `url("${url}")`;
+      // Uji dulu apakah fotonya bisa dimuat; kalau gagal, latar diganti placeholder
+      const uji = new Image();
+      uji.onerror = () => pakaiPlaceholder(baru);
+      uji.src = url;
+    } else {
+      pakaiPlaceholder(baru);
+    }
     bg.appendChild(baru);
 
     if (kurangiGerak || !sudahTampil) {
@@ -686,14 +704,14 @@ async function tampilkanHero() {
 }
 
 /* =======================================================
-   SIGNATURE
+   SIGNATURE / MENU PILIHAN BERANDA (Dinamis sesuai Card 14.6.3)
 ======================================================= */
-// Kartu menu pilihan: skeleton 4 kartu sudah ada di index.html. Gagal = skeleton tetap + banner merah.
 async function tampilkanSignature() {
   const wadah = document.getElementById("best-list");
   if (!wadah) return;
 
-  const menu = await ambil("/menu?label=signature");
+  // 1. Ubah endpoint memanggil API menu pilihan beranda yang baru
+  const menu = await ambil("/menu");
 
   if (!Array.isArray(menu)) {
     wadah.setAttribute("aria-busy", "false");
@@ -701,14 +719,26 @@ async function tampilkanSignature() {
     return;
   }
 
-  // Tampilkan SEMUA menu yang dikembalikan API (API sudah membatasi jumlahnya)
   if (menu.length === 0) {
     wadah.setAttribute("aria-busy", "false");
-    wadah.innerHTML = `<p>Menu signature belum tersedia.</p>`;
+    wadah.innerHTML = `<p>Menu pilihan belum tersedia.</p>`;
     return;
   }
 
-  // Klik kartu -> halaman menu dengan kategori menu tersebut langsung aktif
+  // 2. TAMBAHAN: Ubah judul section secara dinamis berdasarkan label menu pertama
+  const judulSection = document.getElementById("best-judul");
+  if (judulSection && menu[0] && menu[0].label) {
+    let labelAsli = menu[0].label; // Contoh dari backend: "signature", "best_seller", "new"
+
+    // Format teks agar rapi (contoh: "best_seller" menjadi "Best Seller")
+    let labelFormatted = labelAsli.replace(/_/g, " ");
+    labelFormatted = labelFormatted.charAt(0).toUpperCase() + labelFormatted.slice(1);
+
+    // Update teks HTML menjadi "Our [Label]" (misal: "Our Best Seller", "Our New")
+    judulSection.textContent = "Our " + labelFormatted;
+  }
+
+  // 3. Render kartu menu pilihan ke halaman
   wadah.innerHTML = menu.map(m => {
     const tujuan = m.category_id != null
       ? `menu.html?kategori=${encodeURIComponent(m.category_id)}`

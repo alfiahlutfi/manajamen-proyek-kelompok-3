@@ -68,7 +68,7 @@ main { animation: masuk .35s ease both; }
 .nav-acala .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0;                 /* jarak logo-tulisan diatur lewat margin-left .logo-text */
   text-decoration: none;
   margin-left: -6px;
 }
@@ -85,6 +85,7 @@ main { animation: masuk .35s ease both; }
   width: auto;
   object-fit: contain;
   display: block;
+  margin-left: -10px;     /* tulisan "Acala" mendekat ke logo (gambar punya ruang kosong di tepinya) */
 }
 
 /* Navigasi Utama */
@@ -118,7 +119,7 @@ main { animation: masuk .35s ease both; }
 /* Kotak Indikator yang Bergerak Mengikuti Kursor */
 .nav-acala nav .nav-indicator-hover {
   position: absolute;
-  background-color: rgba(39, 89, 50, 0.45); /* Warna hijau transparan saat di-hover */
+  background-color: rgba(255, 255, 255, 0.35); /* Putih transparan saat di-hover (sesuai UI/UX) */
   border-radius: 24px;
   transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
@@ -132,10 +133,10 @@ main { animation: masuk .35s ease both; }
   z-index: 2;
   text-decoration: none;
   color: #1e4d2b;
-  font-weight: 500;
+  font-weight: 400;
   font-size: 0.95rem;
   letter-spacing: 0.5px;
-  padding: 8px 18px;
+  padding: 6px 28px;
   border-radius: 24px;
   background: transparent !important;
   transition: color 0.25s ease;
@@ -146,7 +147,7 @@ main { animation: masuk .35s ease both; }
 
 .nav-acala nav a.aktif {
   color: #fce881 !important;
-  font-weight: 600 !important;
+  font-weight: 500 !important;
 }
 
 .nav-acala nav a:hover:not(.aktif) {
@@ -204,7 +205,7 @@ main { animation: masuk .35s ease both; }
 }
 
 /* Latar blur: tiap gambar jadi satu lapisan, pergantian = cross-fade */
-.hero-bg { position: absolute; inset: -20px; background: #2a1d14; filter: blur(6px) brightness(.45); }
+.hero-bg { position: absolute; inset: -20px; background: #2a1d14; filter: blur(0px) brightness(.70); }
 .hero-bg__layer {
   position: absolute; inset: 0;
   background: center / cover no-repeat;
@@ -254,6 +255,16 @@ main { animation: masuk .35s ease both; }
 .hero-slider .slide.melintas { z-index: 1; }
 .hero-slider .slide.kiri:hover, .hero-slider .slide.kanan:hover { filter: brightness(.9); }
 
+/* Hanya 2 event: dua kartu SAMA besar dan sejajar, kelompoknya berada di tengah (tidak kosong di satu sisi).
+   Kartu aktif tampil terang, kartu lainnya diredupkan; saat autoplay keduanya bertukar tempat. */
+.hero-slider.dua { aspect-ratio: 955 / 235; }
+.hero-slider.dua .slide.tengah { left: 8%;  width: 41%; height: 100%; }
+.hero-slider.dua .slide.kanan  { left: 51%; width: 41%; height: 100%; }
+
+/* Hanya 1 event: satu kartu besar di tengah */
+.hero-slider.satu { aspect-ratio: 955 / 235; }
+.hero-slider.satu .slide.tengah { left: 22%; width: 56%; height: 100%; }
+
 @media (max-width: 700px) {
   .hero { min-height: 380px; padding-top: 64px; gap: 24px; }
   .hero-slider { aspect-ratio: 16 / 8; }
@@ -261,6 +272,9 @@ main { animation: masuk .35s ease both; }
   .hero-slider .slide.tengah { left: 20%; width: 60%; }
   .hero-slider .slide.kanan  { left: 70%; width: 30%; height: 60%; }
   .hero-slider .slide.sembunyi { left: 70%; width: 30%; height: 60%; }
+  .hero-slider.dua .slide.tengah { left: 3%;  width: 46%; height: 100%; }
+  .hero-slider.dua .slide.kanan  { left: 51%; width: 46%; height: 100%; }
+  .hero-slider.satu .slide.tengah { left: 10%; width: 80%; height: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -362,6 +376,8 @@ main { animation: masuk .35s ease both; }
   .retak .jam-grid { gap: 20px 40px; }
 }
 
+.retak-svg, .lampu { display: none; }
+
 .retak h2 {
   font-family: "Montserrat", sans-serif;
   font-size: clamp(36px, 5vw, 50px);
@@ -395,6 +411,30 @@ main { animation: masuk .35s ease both; }
   font-size: clamp(13px, 1.25vw, 18px);
   font-weight: 400;
   letter-spacing: 0.17em;
+}
+
+/* Open Hours: seluruh isi (judul, jam, jarak, padding) ikut mengecil/membesar sebanding dengan
+   lebar KOTAK-nya (maks 900px), bukan lebar layar. Jadi proporsinya sama persis di semua zoom
+   (80%, 100%, 150%, 200%) dan kedua kelompok jam tetap berdampingan.
+   --u = "1px desain" pada kotak selebar 900px. */
+@supports (width: 1cqw) {
+  .jam-wrap { container-type: inline-size; }
+
+  .jam-wrap .retak {
+    --u: calc(min(100cqw, 900px) / 900);
+    padding: clamp(40px, calc(80 * var(--u)), 80px) clamp(16px, calc(40 * var(--u)), 40px);
+  }
+  .jam-wrap .retak h2 {
+    font-size: clamp(28px, calc(50 * var(--u)), 50px);
+    margin-bottom: clamp(32px, calc(85 * var(--u)), 85px);
+    letter-spacing: 0.1em;
+  }
+  .jam-wrap .jam-grid {
+    gap: 20px clamp(24px, calc(80 * var(--u)), 80px);
+  }
+  .jam-wrap #open-hours { min-height: clamp(70px, calc(120 * var(--u)), 120px); }
+  .jam-wrap .jam-grid h3 { font-size: clamp(15px, calc(25 * var(--u)), 25px); letter-spacing: 0.08em; }
+  .jam-wrap .jam-grid p  { font-size: clamp(12px, calc(18 * var(--u)), 18px); letter-spacing: 0.17em; }
 }
 
 /* ========== BEST SELLERS ========== */
@@ -457,9 +497,9 @@ main { animation: masuk .35s ease both; }
   -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 194 200' preserveAspectRatio='none'><path d='M22.9 20 L171.1 20 L149.5 180 L44.5 180 Z' fill='black' stroke='black' stroke-width='40' stroke-linejoin='round'/></svg>");
           mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 194 200' preserveAspectRatio='none'><path d='M22.9 20 L171.1 20 L149.5 180 L44.5 180 Z' fill='black' stroke='black' stroke-width='40' stroke-linejoin='round'/></svg>");
 }
-.best-card:hover::before, .best-card:focus-visible::before { background: var(--kuning); }
+.best-card:hover::before, .best-card:focus-visible::before, .best-card.sorot::before { background: var(--kuning); }
 /* Efek pop up: kartu membesar dari dasar, bentuk tidak berubah */
-.best-card:hover, .best-card:focus-visible { transform: scale(1.2); z-index: 2; }
+.best-card:hover, .best-card:focus-visible, .best-card.sorot { transform: scale(1.2); z-index: 2; }
 
 @media (max-width: 700px) {
   .best { padding: 18px 4vw 28px; }
@@ -470,7 +510,7 @@ main { animation: masuk .35s ease both; }
   .best-card h3 { font-size: 11px; padding: 0 4px; letter-spacing: 1px; }
   .best-card small { font-size: 10px; line-height: 14px; padding: 0 4px; }
   .best-card::before { height: 120px; }
-  .best-card:hover, .best-card:focus-visible { transform: scale(1.06); }
+  .best-card:hover, .best-card:focus-visible, .best-card.sorot { transform: scale(1.06); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -648,7 +688,49 @@ main { animation: masuk .35s ease both; }
   margin: 0 !important;
 }
 
+/* ========== SKELETON LOADING ========== */
+#skeleton { display: none; width: 100%; background: #d6d6d6; line-height: 0; }
+#skeleton img { width: 100%; height: auto; display: block; animation: pulse 0.5s ease-in-out infinite; }
+
+body.loading .nav-acala,
+body.loading main,
+body.loading .footer-section { display: none !important; }
+
+body.loading #skeleton { display: block !important; }
+body:not(.loading) #skeleton { display: none !important; }
+
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
+/* ========== SKELETON HALAMAN PENUH (navbar + isi + footer) ==========
+   Selama body.skel-aktif, navbar, isi <main>, dan footer asli disembunyikan
+   (tinggi 0, lebar tetap supaya JS halaman tetap bisa mengisinya di belakang layar)
+   dan diganti satu gambar skeleton penuh. Dilepas oleh js/skeleton.js. */
+.skel-halaman { display: none; width: 100%; line-height: 0; background: #d6d6d6; }
+.skel-halaman img { display: block; width: 100%; height: auto; animation: skelDenyut 1.2s ease-in-out infinite; }
+body.skel-aktif .skel-halaman { display: block; }
+body.skel-aktif .nav-acala,
+body.skel-aktif main,
+body.skel-aktif .footer-section {
+  height: 0 !important; min-height: 0 !important; overflow: hidden !important;
+  margin: 0 !important; padding: 0 !important; border: 0 !important;
+  visibility: hidden !important; animation: none !important;
+}
+@keyframes skelDenyut { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .skel-halaman img { animation: none; } }
+
+/* Pesan gagal memuat (semua halaman): tampil di atas skeleton, dengan tombol Muat ulang */
+.skel-toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 2100;
+  display: flex; align-items: center; gap: 14px; padding: 12px 26px;
+  background: #FFFDDF; color: #141414; border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+  font: 700 14px var(--font); letter-spacing: .08em; text-align: center;
+}
+.skel-toast button {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  font: 600 12px var(--font); color: var(--hijau-tua); text-decoration: underline;
+}
+.skel-toast button:disabled { opacity: .5; cursor: wait; }
 
 /* ========== STATE: LOADING, GAGAL, OFFLINE ========== */
 .skel {
@@ -675,6 +757,30 @@ img.foto-gagal {
   object-fit: cover;
   background: #E5E7EB;
 }
+
+img.foto-gagal.foto-memuat { animation: pulse .9s ease-in-out infinite; }
+
+.btn-retry-foto,
+.best-card > .btn-retry-foto {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 6px 14px;
+  border-radius: 4px;
+  background: var(--hijau-tua);
+  color: #FFE77B;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.btn-retry-foto:hover { opacity: .9; }
+.btn-retry-foto.sedang-memuat { opacity: .7; cursor: wait; pointer-events: none; }
 
 .foto-wrap.memuat img {
   color: transparent;
@@ -825,6 +931,63 @@ img.foto-gagal {
   color: var(--hijau-tua);
 }
 
+.failed-illustration {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid currentColor;
+  border-radius: 16px;
+}
+
+.failed-illustration__shape {
+  position: relative;
+  width: 32px;
+  height: 24px;
+  border: 3px solid currentColor;
+  border-radius: 4px;
+}
+
+.failed-illustration__shape::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.failed-illustration__shape::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 3px;
+  width: 22px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(0 100%, 40% 0, 65% 65%, 80% 35%, 100% 100%);
+}
+
+.failed-illustration__mark {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 25px;
+  height: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  background: #D9534F;
+  color: #fff;
+  font-weight: 700;
+}
+
 .block-failed .failed-title {
   margin: 0;
   font-size: 18px;
@@ -878,6 +1041,14 @@ img.foto-gagal {
 }
 
 .hero .block-failed { min-height: 180px; }
+
+#gagal-cafe,
+#gagal-lokasi {
+  background: var(--latar-tembok);
+  background-size: cover;
+  background-position: center;
+  background-color: #D9D9D9;
+}
 
 #offline {
   position: fixed;
@@ -1024,8 +1195,188 @@ body:has(#offline:not([hidden])) {
 .media-state--failed { pointer-events: auto; }
 .media-state .btn-retry { position: relative; z-index: 1; cursor: pointer; }
 
-/* ========== OUR SIGNATURE: gagal memuat ========== */
+.btn-maps.btn-maps-gagal {
+  background-color: #fdf2f2;
+  border: 1.5px solid #f87171;
+  color: #991b1b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  cursor: default;
+}
+
+.btn-maps.btn-maps-gagal .maps-error-text {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+/* ERROR STATE - OPERATING HOURS */
+.hours-error {
+  width: 100%;
+  min-height: 270px;
+  box-sizing: border-box;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #e8e8e8;
+  color: #2d5f2e;
+}
+
+.hours-error-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  color: #2d5f2e;
+}
+
+.hours-error h3 {
+  margin: 0 0 4px;
+  color: #2d5f2e;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.hours-error p {
+  max-width: 320px;
+  margin: 0 0 22px;
+  color: #2d5f2e;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  line-height: 1.7;
+}
+
+.hours-reload-btn {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 0;
+  background: #2d5f2e;
+  color: #fff;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.3px;
+  cursor: pointer;
+}
+
+.hours-reload-btn:hover {
+  background: #1f4722;
+}
+
+@media (max-width: 480px) {
+  .hours-error {
+    min-height: 240px;
+    padding: 28px 16px;
+  }
+
+  .hours-error h3 {
+    font-size: 15px;
+    letter-spacing: 2px;
+  }
+
+  .hours-error p {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+}
+
+/* ========== OUR SIGNATURE: gagal memuat ==========
+   Skeleton kartu tetap tampil; pesan "Gagal memuat menu" + tombol Muat Ulang melayang di atasnya
+   (hanya di area Menu Pilihan, bagian beranda lain tidak terpengaruh). */
 .best-list { position: relative; }
+.best-list > .best-gagal {
+  position: absolute; inset: 0; z-index: 5; min-height: 0;
+  background: rgba(39, 89, 50, .6); border-radius: 8px;
+}
+
+/* ========== LATAR BERANDA: SATU GAMBAR UTUH ==========
+   Seperti halaman Reservasi: gray.png dipasang SEKALI di body (fixed),
+   section di atasnya dibuat transparan agar tidak ada sambungan/potongan. */
+body.beranda-page {
+  background-color: #D7D5CF;
+  background-image: url("../assets/gray.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+body.beranda-page .tembok,
+body.beranda-page .best-header-wrapper,
+body.beranda-page .lokasi-section {
+  background: transparent;
+}
+
+/* ========== RETAKAN TEMBOK ==========
+   1) Retakan tidak boleh keluar dari section (tidak masuk ke carousel).
+   2) Retakan dilebarkan ke arah luar sampai menyentuh sisi layar;
+      nilai --retak-skala dihitung js/beranda.js (pasangRetakan). */
+body.beranda-page .tembok { overflow: clip; }
+
+.foto-wrap .retak-probe {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  width: 70%;
+  aspect-ratio: 354 / 477;
+  top: -35%;
+}
+.foto-wrap.kiri .retak-probe  { left: -22%; }
+.foto-wrap.kanan .retak-probe { right: -22%; }
+
+body.beranda-page .foto-wrap.kiri::before {
+  transform-origin: right center;
+  transform: scaleX(var(--retak-skala, 1));
+}
+body.beranda-page .foto-wrap.kanan::before {
+  transform-origin: left center;
+  transform: translateX(calc(var(--retak-skala, 1) * 100%)) scaleX(calc(-1 * var(--retak-skala, 1)));
+}
+
+/* ========== JARAK ANTAR BLOK FOTO (About -> Reservasi) ==========
+   Ubah nilai clamp(min, tengah, maks) untuk mengatur lebar jaraknya. */
+body.beranda-page .blok + .blok {
+  margin-top: clamp(90px, 10vw, 170px);
+}
+
+/* ========== NOTIFIKASI KONTAK GAGAL DIMUAT ==========
+   Muncul di atas layar saat ikon kontak ditekan. Ukuran memakai clamp(vw)
+   agar proporsinya sama dengan desain (1440px -> tinggi 105px, teks 35px). */
+.notif-kontak-gagal {
+  position: fixed;
+  top: 66px; /* diatur ulang lewat JS agar pas di bawah navbar */
+  left: 0;
+  right: 0;
+  z-index: 900; /* di bawah navbar (z-index 1000) */
+  box-sizing: border-box;
+  min-height: clamp(52px, 7.3vw, 50px);
+  padding: 12px 5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #FF3B3B;
+  color: #FFFFFF;
+  font-family: "Montserrat", sans-serif;
+  font-weight: 400;
+  font-size: clamp(15px, 2.43vw, 35px);
+  line-height: 1.2;
+  text-align: center;
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .3s ease, opacity .3s ease;
+}
+
+.notif-kontak-gagal.tampil {
+  transform: translateY(0);
+  opacity: 1;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .notif-kontak-gagal { transition: none; }
@@ -1053,9 +1404,8 @@ body:has(#offline:not([hidden])) {
    carousel, deskripsi, jam operasional, menu pilihan, lokasi. */
 .best-card.best-skel { pointer-events: none; transform: none; justify-content: flex-end; }
 .best-skel__foto {
-  height: 206px; aspect-ratio: 73 / 123; margin-bottom: 22px; border-radius: 0;
-  background: #E1EEFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 76'%3E%3Ccircle cx='80' cy='14' r='9' fill='%23BBD3F5'/%3E%3Cpath d='M0 76 L34 22 L58 56 L72 40 L100 76 Z' fill='%23BBD3F5'/%3E%3C/svg%3E") center / 58% auto no-repeat;
-  animation: pulse .9s ease-in-out infinite;
+  height: 206px; aspect-ratio: 73 / 123; margin-bottom: 22px; border-radius: 8px;
+  background: #fff; animation: pulse .9s ease-in-out infinite;   /* sesuai assets/skeleton_home.png */
 }
 .best-skel__teks {
   width: 80%; height: 20px; margin: 9px 0; border-radius: 4px;
@@ -1068,18 +1418,21 @@ body:has(#offline:not([hidden])) {
   .best-skel__teks.pendek { height: 12px; margin: 0; }
 }
 
-/* Carousel: latar biru muda berikon gambar besar + tiga kartu kosong (tengah paling besar) */
+/* Carousel: latar abu tua, judul + tombol + 3 kartu putih (sesuai assets/skeleton_home.png).
+   Placeholder gambar biru HANYA untuk foto yang memang tidak ada di database, bukan untuk saat memuat. */
 .hero.skel-hero { color: transparent; }
-.hero.skel-hero .hero-bg {
-  inset: 0; filter: none; background-color: #E4F0FE;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 76'%3E%3Ccircle cx='80' cy='14' r='9' fill='%23C6DDFB'/%3E%3Cpath d='M0 76 L34 22 L58 56 L72 40 L100 76 Z' fill='%23C6DDFB'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: 50% 50%; background-size: auto 78%;
+.hero.skel-hero .hero-bg { inset: 0; filter: none; background: #696969; }
+.hero.skel-hero #hero-judul {
+  width: min(70vw, 1020px); min-height: 56px; margin-inline: auto; border-radius: 8px;
+  background: #fff; animation: pulse .9s ease-in-out infinite;
+}
+.hero.skel-hero #hero-btn {
+  pointer-events: none; color: transparent; border-color: #fff; background: #fff;
   animation: pulse .9s ease-in-out infinite;
 }
-.hero.skel-hero .hero-text { visibility: hidden; }
 .slide-skel {
-  position: absolute; bottom: 0; box-sizing: border-box; border: 1px solid #000; border-radius: 0;
-  background: #E4F0FE url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 76'%3E%3Ccircle cx='80' cy='14' r='9' fill='%23C6DDFB'/%3E%3Cpath d='M0 76 L34 22 L58 56 L72 40 L100 76 Z' fill='%23C6DDFB'/%3E%3C/svg%3E") center / 60% auto no-repeat;
+  position: absolute; bottom: 0; box-sizing: border-box; border-radius: 6px;
+  background: #fff; animation: pulse .9s ease-in-out infinite;
 }
 .slide-skel.kiri   { left: 0;     width: 29.5%; height: 66%; }
 .slide-skel.tengah { left: 33%;   width: 34.1%; height: 100%; z-index: 3; }
@@ -1089,6 +1442,17 @@ body:has(#offline:not([hidden])) {
   .slide-skel.tengah { left: 20%; width: 60%; }
   .slide-skel.kanan  { left: 70%; width: 30%; height: 60%; }
 }
+
+/* Kartu carousel yang datanya sudah tiba tetapi fotonya masih diunduh: tampil sebagai blok putih (skeleton) */
+.hero-slider .slide[data-memuat] { background: #fff; animation: pulse .9s ease-in-out infinite; }
+.hero-slider .slide[data-memuat] img { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .best-skel__foto, .best-skel__teks, .hero.skel-hero .hero-bg, .peta-loader i { animation: none; }
+  .best-skel__foto, .best-skel__teks, .hero.skel-hero #hero-judul, .hero.skel-hero #hero-btn, .slide-skel, .hero-slider .slide[data-memuat], .peta-loader i { animation: none; }
+}
+
+/* Placeholder label pada judul Menu Pilihan selama data label masih dimuat.
+   Setelah data diterima, JavaScript mengganti judul menjadi "Our [Label]". */
+.best-label-skel {
+  display: inline-block; width: 5.5ch; height: .7em; vertical-align: baseline;
+  border-radius: 6px; background: #696969; animation: pulse .9s ease-in-out infinite;
 }

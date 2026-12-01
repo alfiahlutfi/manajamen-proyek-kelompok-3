@@ -175,9 +175,42 @@ function buatToast(teks, id, onUlang) {
   return toast;
 }
 
+// Banner merah penuh lebar, mengikuti posisi dan gaya banner gagal di halaman lain.
+// Tinggi dan posisi otomatis mengikuti navbar yang sedang tampil.
+function tampilkanBannerGaleri(teks) {
+  let wadah = document.getElementById("banner-gagal-wadah");
+  if (!wadah) {
+    wadah = document.createElement("div");
+    wadah.id = "banner-gagal-wadah";
+    document.body.appendChild(wadah);
+  }
+
+  if ([...wadah.children].some((el) => el.textContent === teks)) return;
+
+  const nav = document.querySelector(".nav-acala");
+  const tinggi = nav ? Math.round(nav.getBoundingClientRect().height) : 70;
+  wadah.style.top = tinggi + "px";
+  wadah.style.setProperty("--tinggi-banner", tinggi + "px");
+
+  const banner = document.createElement("div");
+  banner.className = "banner-gagal";
+  banner.setAttribute("role", "alert");
+  banner.textContent = teks;
+
+  const tutup = () => {
+    banner.classList.remove("tampil");
+    setTimeout(() => banner.remove(), 300);
+  };
+
+  banner.addEventListener("click", tutup);
+  wadah.appendChild(banner);
+  requestAnimationFrame(() => banner.classList.add("tampil"));
+  setTimeout(tutup, 800);
+}
+
 function tampilkanGagal() {
   hapusPesan();
-  document.body.appendChild(buatToast("Gagal memuat Gallery", "galeri-toast", muatGaleri));
+  tampilkanBannerGaleri("Gagal Memuat Gallery");
   elArea.setAttribute("aria-busy", "false");
 }
 
@@ -210,11 +243,8 @@ const pengamat = ("IntersectionObserver" in window)
   : null;
 
 function munculkanKotak(el) {
-  if (!el._siap || (pengamat && !el._terlihat) || el.classList.contains("muncul")) return;
-  const jeda = kurangiGerak ? 0 : Math.min(urutMuncul++, 6) * 70;
-  clearTimeout(jedaMuncul);
-  jedaMuncul = setTimeout(() => { urutMuncul = 0; }, 160);
-  el.style.setProperty("--d", `${jeda}ms`);
+  // Tampilkan foto secara langsung tanpa fade, zoom, jeda, atau animasi.
+  if (!el._siap || (pengamat && !el._terlihat)) return;
   el.classList.remove("memuat");
   el.classList.add("muncul");
 }
