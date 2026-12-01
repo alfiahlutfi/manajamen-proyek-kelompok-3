@@ -1,0 +1,193 @@
+# Sistem Informasi dan Reservasi Cafe Acala - Kelompok 3
+# Pemeriksaan otomatis untuk backend (PHP + MySQL) dan frontend (JS + HTML).
+#
+# Job (berjalan sendiri-sendiri; kegagalan frontend tidak membatalkan job backend):
+#   1. php-lint       : sintaks semua file PHP di backend/ (PHP 8.1, sama dengan Laragon).
+#   2. api-test       : database MySQL CI sementara dibuat dari dump, API dijalankan, lalu folder
+#                       "01 - AUTOMATED TESTS" di Collection Postman dijalankan dengan Newman.
+#   3. frontend-check : sintaks frontend/js/*.js + cek file lokal yang dirujuk HTML.
+
+name: CI
+
+on:
+  push:
+    branches: [main, backend, frontend]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Proses lama pada ref yang sama dibatalkan kalau ada push baru.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Nama folder di Collection yang boleh dijalankan CI. Folder "02 - MANUAL TESTS" dan
+  # "03 - DOCUMENTATION" sengaja tidak dijalankan. Kalau folder diganti nama, ubah di sini.
+  FOLDER_OTOMATIS: '01 - AUTOMATED TESTS'
+  COLLECTION: backend/tests/postman/Cafe_Acala_API.postman_collection.json
+
+jobs:
+  # ---------------------------------------------------------------------------
+  php-lint:
+    name: PHP Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          coverage: none
+
+      - name: Periksa sintaks semua file PHP
+        run: |
+          set -e
+          jumlah=0
+          while IFS= read -r -d '' berkas; do
+            php -l "$berkas" > /dev/null
+            jumlah=$((jumlah + 1))
+          done < <(find backend -name '*.php' -print0)
+          echo "$jumlah file PHP bebas error sintaks"
+
+  # ---------------------------------------------------------------------------
+  api-test:
+    name: API Test (Newman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Database CI: container MySQL sementara yang dibuang setelah job selesai. Tidak terhubung ke
+    # database asli/produksi. Root tanpa password hanya berlaku di container ini (tidak ada
+    # kredensial yang disimpan di repo).
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: db_cafe_acala_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: pdo_mysql, gd, mbstring, fileinfo
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Tiga penyesuaian KHUSUS salinan kode di mesin CI (file di repo tidak berubah):
+      #  - DB_HOST 'localhost' -> '127.0.0.1': MySQL CI ada di container, hanya bisa lewat TCP.
+      #  - DB_NAME -> db_cafe_acala_ci: database CI terpisah dari database asli (db_cafe_acala).
+      #  - APP_DEBUG dipaksa true: test simulate_error hanya lolos kalau APP_DEBUG = true,
+      #    jadi test tetap jalan walau kode produksi memakai false.
+      # Kalau pola berubah (mis. config pindah ke .env), langkah ini gagal dengan jelas.
+      - name: Sesuaikan konfigurasi untuk CI
+        run: |
+          sed -i "s/const DB_HOST = 'localhost';/const DB_HOST = '127.0.0.1';/" backend/config/database.php
+          sed -i "s/const DB_NAME = 'db_cafe_acala';/const DB_NAME = 'db_cafe_acala_ci';/" backend/config/database.php
+          sed -i "s/const APP_DEBUG = false;/const APP_DEBUG = true;/" backend/config/response.php
+          grep -q "const DB_HOST = '127.0.0.1';" backend/config/database.php
+          grep -q "const DB_NAME = 'db_cafe_acala_ci';" backend/config/database.php
+          grep -q "const APP_DEBUG = true;" backend/config/response.php
+
+      # Database Setup: struktur + data dari dump, lalu seed kecil untuk data awal yang diminta test.
+      - name: Siapkan database CI
+        run: |
+          mysql -h 127.0.0.1 -u root db_cafe_acala_ci < backend/database/db_cafe_acala.sql
+          mysql -h 127.0.0.1 -u root db_cafe_acala_ci < backend/tests/ci_seed.sql
+          tabel=$(mysql -h 127.0.0.1 -u root -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='db_cafe_acala_ci'")
+          pilihan=$(mysql -h 127.0.0.1 -u root -N -e "SELECT COUNT(*) FROM db_cafe_acala_ci.menu_pilihan")
+          echo "Tabel di database CI: $tabel, menu pilihan: $pilihan"
+          test "$tabel" -ge 10
+          test "$pilihan" -ge 3
+
+      # Server bawaan PHP tidak membaca .htaccess, jadi aturan rewrite
+      # (/api/cafe -> cafe.php) ditiru oleh .github/ci/router.php.
+      - name: Jalankan API
+        run: |
+          nohup php -d upload_max_filesize=8M -d post_max_size=10M \
+            -S 127.0.0.1:8080 -t backend .github/ci/router.php > "$RUNNER_TEMP/php-server.log" 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8080/api/cafe > /dev/null; then
+              echo "API siap"; exit 0
+            fi
+            sleep 1
+          done
+          echo "API tidak bisa dijalankan"; cat "$RUNNER_TEMP/php-server.log"; exit 1
+
+      # Foto uji untuk request upload dibuat otomatis (tidak disimpan di repo).
+      - name: Buat foto uji
+        run: php -d memory_limit=512M backend/tests/postman/make_fixtures.php "$RUNNER_TEMP/fixtures"
+
+      - name: Pasang Newman
+        run: npm install -g newman@6.2.1
+
+      # Hanya folder "01 - AUTOMATED TESTS". Tiap subfolder sudah punya SETUP dan CLEANUP sendiri,
+      # jadi tidak ada request yang dibuang atau diurutkan ulang di sini.
+      - name: Jalankan Newman
+        run: |
+          newman run "$COLLECTION" \
+            --folder "$FOLDER_OTOMATIS" \
+            --env-var base_url=http://127.0.0.1:8080 \
+            --working-dir "$RUNNER_TEMP/fixtures" \
+            --timeout-request 30000 \
+            --reporters cli,junit,json \
+            --reporter-junit-export "$RUNNER_TEMP/newman-results.xml" \
+            --reporter-json-export "$RUNNER_TEMP/newman-report.json" \
+            --reporter-cli-no-success-assertions \
+            --reporter-cli-no-banner
+
+      - name: Ringkasan hasil
+        if: always()
+        run: node .github/ci/newman_summary.js "$COLLECTION" "$RUNNER_TEMP/newman-report.json" "$FOLDER_OTOMATIS"
+
+      - name: Simpan hasil test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hasil-api-test
+          path: |
+            ${{ runner.temp }}/newman-results.xml
+            ${{ runner.temp }}/php-server.log
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  frontend-check:
+    name: Frontend Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Periksa sintaks semua file JavaScript
+        run: |
+          set -e
+          jumlah=0
+          for berkas in frontend/js/*.js; do
+            node --check "$berkas"
+            jumlah=$((jumlah + 1))
+          done
+          echo "$jumlah file JavaScript bebas error sintaks"
+
+      # Hanya peringatan (tidak menggagalkan). Ubah WARN_ONLY di skrip jika ingin memblokir.
+      - name: Periksa file lokal yang dirujuk HTML
+        run: python3 .github/ci/check_frontend.py
