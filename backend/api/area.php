@@ -52,6 +52,7 @@ try {
     respond(200, true, 'Area reservasi berhasil diambil', $data);
 
 } catch (PDOException $e) {
-    error_log('[area.php] ' . $e->getMessage());
+    error_log('[area.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Data area reservasi gagal dimuat', null, 'ARE-5002');
 }

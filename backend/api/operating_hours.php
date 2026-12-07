@@ -36,6 +36,7 @@ try {
     respond(200, true, 'Jam operasional berhasil diambil', $data);
 
 } catch (PDOException $e) {
-    error_log('[operating_hours.php] ' . $e->getMessage());
+    error_log('[operating_hours.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Jam operasional gagal dimuat', null, 'OPH-5002');
 }

@@ -24,6 +24,7 @@ try {
     respond(200, true, 'Lokasi cafe berhasil diambil', $row);
 
 } catch (PDOException $e) {
-    error_log('[location.php] ' . $e->getMessage());
+    error_log('[location.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Lokasi cafe gagal dimuat', null, 'LOC-5002');
 }

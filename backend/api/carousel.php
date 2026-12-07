@@ -44,7 +44,8 @@ try {
     respond(200, true, 'Event pilihan berhasil diambil', $data);
 
 } catch (PDOException $e) {
-    error_log('[carousel.php] ' . $e->getMessage());
+    error_log('[carousel.php] ' . $e->getMessage());
+    app_log_exception($e);
     // Menambahkan null untuk parameter data dan error code 'CAR-5002' untuk database error
     respond(500, false, 'Event pilihan gagal dimuat', null, 'CAR-5002');
 }

@@ -68,7 +68,8 @@ if ($method === 'GET' && $modeId) {
         }
         respond(200, true, 'Detail menu berhasil diambil', $menu);
     } catch (Throwable $e) {
-        error_log('[MNU-5009] admin/menu GET detail: ' . $e->getMessage());
+        error_log('[MNU-5009] admin/menu GET detail: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Gagal memuat detail menu', null, 'MNU-5009');
     }
 }
@@ -197,7 +198,8 @@ if ($method === 'GET') {
             ],
         ]);
     } catch (Throwable $e) {
-        error_log('[MNU-5008] admin/menu GET: ' . $e->getMessage());
+        error_log('[MNU-5008] admin/menu GET: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Gagal memuat daftar menu', null, 'MNU-5008');
     }
 }
@@ -246,7 +248,8 @@ if ($method === 'PUT') {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
-        error_log('[MNU-5011] admin/menu PUT status: ' . $e->getMessage());
+        error_log('[MNU-5011] admin/menu PUT status: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Status menu gagal diubah', null, 'MNU-5011');
     }
 }
@@ -435,6 +438,7 @@ try {
         ambil_menu($pdo, $idHasil)
     );
 } catch (Throwable $e) {
-    error_log('[MNU-5010] admin/menu POST: ' . $e->getMessage());
+    error_log('[MNU-5010] admin/menu POST: ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Menu gagal disimpan', null, 'MNU-5010');
 }

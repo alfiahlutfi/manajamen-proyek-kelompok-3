@@ -15,3 +15,12 @@
 
 # Log
 *.log
+
+# Backup database & hasil pemeriksaan (repo ini PUBLIK: jangan pernah commit backup)
+/backups/
+*.sql.gz
+*.sql.zip
+*.bak
+
+# Dependensi Node (dipasang sementara oleh CI uptime)
+node_modules/

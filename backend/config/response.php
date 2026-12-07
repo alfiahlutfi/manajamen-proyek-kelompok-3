@@ -9,7 +9,11 @@ header('Access-Control-Allow-Headers: Content-Type');
 
 // true  = ?simulate_error=1 aktif (untuk saat pengujian)
 // false = dimatikan (ubah ke false sebelum rilis / produksi)
-const APP_DEBUG = true;
+const APP_DEBUG = false;
+
+// Pencatatan error aplikasi + penangan exception global (lihat config/app_log.php).
+require_once __DIR__ . '/app_log.php';
+app_log_register();
 
 /**
  * Kirim response JSON lalu hentikan script.
@@ -17,6 +21,9 @@ const APP_DEBUG = true;
 function respond(int $status, bool $success, string $message, $data = null, ?string $error_code = null): void
 {
     http_response_code($status);
+    if ($status >= 500) {
+        app_log_response($status, $error_code); // hanya mengingat di memori; log ditulis setelah respons terkirim
+    }
     
     // Menyusun response dasar
     $payload = [

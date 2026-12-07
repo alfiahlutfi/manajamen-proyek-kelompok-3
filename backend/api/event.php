@@ -78,7 +78,8 @@ function kirim_daftar_event(): void
         respond(200, true, 'Daftar event berhasil diambil', $data);
 
     } catch (PDOException $e) {
-        error_log('[event.php] ' . $e->getMessage());
+        error_log('[event.php] ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Daftar event gagal dimuat', null, 'EVE-5004');
     }
 }
@@ -127,6 +128,7 @@ try {
     ]);
 
 } catch (PDOException $e) {
-    error_log('[event.php] ' . $e->getMessage());
+    error_log('[event.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Detail event gagal dimuat', null, 'EVE-5002');
 }

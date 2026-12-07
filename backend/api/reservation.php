@@ -31,6 +31,7 @@ try {
     respond(200, true, 'Deskripsi reservasi berhasil diambil', $row);
 
 } catch (PDOException $e) {
-    error_log('[reservation.php] ' . $e->getMessage());
+    error_log('[reservation.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Deskripsi reservasi gagal dimuat', null, 'RES-5002');
 }

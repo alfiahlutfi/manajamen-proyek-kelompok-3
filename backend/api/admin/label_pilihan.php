@@ -19,6 +19,7 @@ simulate_error('Gagal memuat daftar pilihan label', 'MNU-5007');
 try {
     respond(200, true, 'Daftar pilihan label berhasil diambil', daftar_enum_label($pdo));
 } catch (Throwable $e) {
-    error_log('[MNU-5007] admin/label_pilihan: ' . $e->getMessage());
+    error_log('[MNU-5007] admin/label_pilihan: ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Gagal memuat daftar pilihan label', null, 'MNU-5007');
 }
