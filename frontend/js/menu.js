@@ -142,16 +142,96 @@ function tampilkanSkeletonKategori() {
   elKategori.innerHTML = '<li class="skel-bar" aria-hidden="true"></li>'.repeat(12);
 }
 
+// ------------------------------------------------------
+// Pil penanda kategori: pil "aktif" (solid, pindah langsung) dan pil "hover" (50%, meluncur).
+// Pil hover parkir di balik pil aktif; saat item di-hover ia meluncur ke item itu,
+// saat kursor keluar daftar ia meluncur kembali ke kategori aktif. (Transisi ada di CSS .kat-pil-hover.siap)
+// ------------------------------------------------------
+let pilAktif = null;
+let pilHover = null;
+let liHover  = null;      // item yang sedang di-hover / difokus (null = kursor di luar daftar)
+
+function buatPil(kelas) {
+  const el = document.createElement("span");
+  el.className = "kat-pil " + kelas;
+  el.setAttribute("aria-hidden", "true");
+  return el;
+}
+
+function pastikanPil() {
+  if (!pilAktif || !pilAktif.isConnected) {
+    pilAktif = buatPil("kat-pil-aktif");
+    elKategori.prepend(pilAktif);
+  }
+  if (!pilHover || !pilHover.isConnected) {
+    pilHover = buatPil("kat-pil-hover");
+    elKategori.prepend(pilHover);       // sebelum pil aktif -> tergambar di bawahnya
+  }
+}
+
+// Letakkan pil di tengah tinggi <li>. animasi=false -> pindah langsung tanpa meluncur.
+function letakkanPil(pil, li, animasi) {
+  if (!pil || !li) return;
+  const y = li.offsetTop + (li.offsetHeight - pil.offsetHeight) / 2;
+  if (!animasi) pil.classList.remove("siap");
+  pil.style.transform = `translateY(${y}px)`;
+  if (!animasi) {
+    void pil.offsetHeight;               // paksa reflow supaya posisi baru tidak ikut dianimasikan
+    pil.classList.add("siap");
+  }
+}
+
+// Pil aktif selalu pindah langsung; pil hover kembali ke aktif jika tidak ada item yang di-hover.
+function sinkronkanPil(animasiHover) {
+  const liAktif = elKategori.querySelector("li.aktif");
+  if (pilAktif) {
+    letakkanPil(pilAktif, liAktif, false);
+    pilAktif.style.opacity = liAktif ? "" : "0";
+  }
+  const tujuan = (liHover && liHover.isConnected) ? liHover : liAktif;
+  if (pilHover) {
+    letakkanPil(pilHover, tujuan, animasiHover);
+    pilHover.style.opacity = tujuan ? "" : "0";
+  }
+}
+
 function renderKategori() {
   if (!elKategori) return;
   const sisi = elKategori.closest("aside");
   if (sisi) sisi.classList.remove("skel-sidebar");
-  elKategori.innerHTML = daftarKat.map(k => `
+
+  // Pil lama dipertahankan (hanya <li> yang diganti)
+  elKategori.querySelectorAll("li").forEach(li => li.remove());
+  elKategori.insertAdjacentHTML("beforeend", daftarKat.map(k => `
     <li class="${k === kategoriAktif ? "aktif" : ""}"
         data-kat="${esc(k)}"
         role="button"
         tabindex="0">${esc(k)}</li>
-  `).join("");
+  `).join(""));
+
+  // <li> baru menggantikan yang lama: kalau kursor masih di atas item yang sama, pil hover tetap di sana
+  if (liHover) liHover = elKategori.querySelector(`li[data-kat="${CSS.escape(liHover.dataset.kat)}"]`);
+  pastikanPil();
+  sinkronkanPil(false);
+}
+
+if (elKategori) {
+  const masukItem = e => {
+    const li = e.target.closest && e.target.closest("li[data-kat]");
+    if (!li || li === liHover) return;
+    liHover = li;
+    sinkronkanPil(true);                 // meluncur ke item yang di-hover
+  };
+  const keluarDaftar = () => {
+    liHover = null;
+    sinkronkanPil(true);                 // meluncur kembali ke kategori aktif
+  };
+
+  elKategori.addEventListener("mouseover", masukItem);
+  elKategori.addEventListener("mouseleave", keluarDaftar);
+  elKategori.addEventListener("focusin", masukItem);
+  elKategori.addEventListener("focusout", e => { if (!elKategori.contains(e.relatedTarget)) keluarDaftar(); });
+  window.addEventListener("resize", () => sinkronkanPil(false));
 }
 
 function renderProduk(animasi = false) {

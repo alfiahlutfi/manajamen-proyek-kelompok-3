@@ -39,7 +39,7 @@ body.menunggu .footer-section { opacity: 0; }
 
 /* Kunci tinggi supaya halaman tidak melompat */
 .nav-acala { min-height: 66px; }
-#open-hours { min-height: 120px; }
+#open-hours { min-height: 93px; }
 .lokasi-info { min-height: 220px; }
 
 /* Fade-in halus */
@@ -68,7 +68,7 @@ main { animation: masuk .35s ease both; }
 .nav-acala .brand {
   display: flex;
   align-items: center;
-  gap: 0;                 /* jarak logo-tulisan diatur lewat margin-left .logo-text */
+  gap: 12px;
   text-decoration: none;
   margin-left: -6px;
 }
@@ -85,7 +85,6 @@ main { animation: masuk .35s ease both; }
   width: auto;
   object-fit: contain;
   display: block;
-  margin-left: -10px;     /* tulisan "Acala" mendekat ke logo (gambar punya ruang kosong di tepinya) */
 }
 
 /* Navigasi Utama */
@@ -119,7 +118,7 @@ main { animation: masuk .35s ease both; }
 /* Kotak Indikator yang Bergerak Mengikuti Kursor */
 .nav-acala nav .nav-indicator-hover {
   position: absolute;
-  background-color: rgba(255, 255, 255, 0.35); /* Putih transparan saat di-hover (sesuai UI/UX) */
+  background-color: rgba(39, 89, 50, 0.45); /* Warna hijau transparan saat di-hover */
   border-radius: 24px;
   transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
@@ -133,10 +132,10 @@ main { animation: masuk .35s ease both; }
   z-index: 2;
   text-decoration: none;
   color: #1e4d2b;
-  font-weight: 400;
+  font-weight: 500;
   font-size: 0.95rem;
   letter-spacing: 0.5px;
-  padding: 6px 28px;
+  padding: 8px 18px;
   border-radius: 24px;
   background: transparent !important;
   transition: color 0.25s ease;
@@ -145,9 +144,10 @@ main { animation: masuk .35s ease both; }
   justify-content: center;
 }
 
+.nav-acala nav a.highlighted,
 .nav-acala nav a.aktif {
   color: #fce881 !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 .nav-acala nav a:hover:not(.aktif) {
@@ -324,6 +324,7 @@ main { animation: masuk .35s ease both; }
 .foto-wrap.kiri img { border-radius: 70px 0 70px 0; }
 .foto-wrap.kanan img { border-radius: 0 70px 0 70px; }
 
+/* Retakan tembok (di belakang foto). Gambar: assets/deco-image.png (rasio 354 x 477) */
 .foto-wrap.kiri::before,
 .foto-wrap.kanan::before {
   content: "";
@@ -332,7 +333,7 @@ main { animation: masuk .35s ease both; }
   width: 70%;
   aspect-ratio: 354 / 477;
   top: -35%;
-  background-image: url("../assets/image.svg");
+  background-image: url("../assets/deco-image.png");
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
@@ -342,6 +343,7 @@ main { animation: masuk .35s ease both; }
 .foto-wrap.kiri::before { left: -22%; }
 .foto-wrap.kanan::before { right: -22%; transform: scaleX(-1); }
 
+/* Paku (assets/deco-paku.png, rasio 103 x 132) + lubang/efek retak (assets/deco-efek.png, rasio 581 x 564) */
 .foto-wrap.kiri::after,
 .foto-wrap.kanan::after {
   content: "";
@@ -350,7 +352,7 @@ main { animation: masuk .35s ease both; }
   width: 15%;
   height: 32%;
   top: -9%;
-  background-image: url("../assets/paku.svg"), url("../assets/efek.svg");
+  background-image: url("../assets/deco-paku.png"), url("../assets/deco-efek.png");
   background-size: 100% 70%, 110% 85%;
   background-position: center top, 0% 90%;
   background-repeat: no-repeat;
@@ -360,19 +362,21 @@ main { animation: masuk .35s ease both; }
 .foto-wrap.kiri::after { left: 1%; background-position: center top, -255% 90%; }
 .foto-wrap.kanan::after { right: 1%; background-position: center top, -255% 90%; transform: scaleX(-1); }
 
-/* ========== OPEN HOURS ========== */
+/* ========== OPEN HOURS ==========
+   Mengikuti desain (kotak 900px): judul 50px tebal; nama hari 25px reguler; jam 30px tipis (300);
+   jarak antar huruf 0.15em. Font Montserrat 300 harus ikut dimuat di index.html (wght@300;400;...). */
 .retak {
   position: relative;
   max-width: 900px;
   margin: 0 auto;
-  padding: 80px clamp(16px, 2.8vw, 40px); /* bukan % dari lebar layar; mengecil sedikit di viewport sempit */
+  padding: 73px clamp(16px, 2.8vw, 40px) 81.5px; /* bukan % dari lebar layar; mengecil sedikit di viewport sempit */
   text-align: center;
   background: #2d5f2e;
   border-radius: 30px;
 }
 
 @media (max-width: 700px) {
-  .retak { padding: 56px 20px; }
+  .retak { padding: 48px 20px 52px; }
   .retak .jam-grid { gap: 20px 40px; }
 }
 
@@ -383,34 +387,38 @@ main { animation: masuk .35s ease both; }
   font-size: clamp(36px, 5vw, 50px);
   color: #F5D76E;
   font-weight: 700;
-  margin-bottom: 85px;
+  margin-bottom: 45px;
   border-bottom: none;
-  letter-spacing: 5px;
+  letter-spacing: 0.15em;
+  padding-left: 0.15em;   /* mengimbangi spasi huruf terakhir agar judul tepat di tengah */
 }
 
 .jam-grid {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 20px clamp(24px, 5.5vw, 80px); /* jarak antar jam ikut mengecil agar tetap berdampingan saat zoom */
+  gap: 20px clamp(24px, 5.5vw, 81px); /* jarak antar jam ikut mengecil agar tetap berdampingan saat zoom */
   text-align: center;
 }
+
+/* Dua kelompok jam: sedikit bergeser ke kiri, sesuai desain */
+.jam-grid:has(> div:nth-child(2)) { padding-right: clamp(0px, 3.2vw, 46px); }
 
 .jam-grid h3 {
   font-family: "Montserrat", sans-serif;
   color: #F5D76E;
   font-size: clamp(16px, 1.74vw, 25px); /* 25px pada layar 1440px; mengecil di viewport sempit (zoom besar) */
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 200;
+  letter-spacing: 0.15em;
 }
 
 .jam-grid p {
   font-family: "Montserrat", sans-serif;
   color: #F5D76E;
-  margin: 8px 0 0;
-  font-size: clamp(13px, 1.25vw, 18px);
-  font-weight: 400;
-  letter-spacing: 0.17em;
+  margin: 11px 0 0;
+  font-size: clamp(18px, 2.08vw, 30px);
+  font-weight: 300;
+  letter-spacing: 0.15em;
 }
 
 /* Open Hours: seluruh isi (judul, jam, jarak, padding) ikut mengecil/membesar sebanding dengan
@@ -422,19 +430,20 @@ main { animation: masuk .35s ease both; }
 
   .jam-wrap .retak {
     --u: calc(min(100cqw, 900px) / 900);
-    padding: clamp(40px, calc(80 * var(--u)), 80px) clamp(16px, calc(40 * var(--u)), 40px);
+    padding: clamp(36px, calc(73 * var(--u)), 73px) clamp(16px, calc(40 * var(--u)), 40px) clamp(40px, calc(81.5 * var(--u)), 81.5px);
   }
   .jam-wrap .retak h2 {
     font-size: clamp(28px, calc(50 * var(--u)), 50px);
-    margin-bottom: clamp(32px, calc(85 * var(--u)), 85px);
-    letter-spacing: 0.1em;
+    margin-bottom: clamp(24px, calc(45 * var(--u)), 45px);
+    letter-spacing: 0.15em;
   }
   .jam-wrap .jam-grid {
-    gap: 20px clamp(24px, calc(80 * var(--u)), 80px);
+    gap: 20px clamp(24px, calc(81 * var(--u)), 81px);
   }
-  .jam-wrap #open-hours { min-height: clamp(70px, calc(120 * var(--u)), 120px); }
-  .jam-wrap .jam-grid h3 { font-size: clamp(15px, calc(25 * var(--u)), 25px); letter-spacing: 0.08em; }
-  .jam-wrap .jam-grid p  { font-size: clamp(12px, calc(18 * var(--u)), 18px); letter-spacing: 0.17em; }
+  .jam-wrap .jam-grid:has(> div:nth-child(2)) { padding-right: clamp(0px, calc(46 * var(--u)), 46px); }
+  .jam-wrap #open-hours { min-height: clamp(60px, calc(93 * var(--u)), 93px); }
+  .jam-wrap .jam-grid h3 { font-size: clamp(15px, calc(25 * var(--u)), 25px); letter-spacing: 0.15em; }
+  .jam-wrap .jam-grid p  { font-size: clamp(16px, calc(30 * var(--u)), 30px); letter-spacing: 0.15em; margin-top: clamp(6px, calc(11 * var(--u)), 11px); }
 }
 
 /* ========== BEST SELLERS ========== */
@@ -534,17 +543,17 @@ main { animation: masuk .35s ease both; }
   padding: 45px 55px; max-width: 1100px; width: 100%; gap: 40px;
 }
 
-.lokasi-info { flex: 1.1; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.lokasi-info h2 { font-family: "Montserrat", sans-serif; font-size: 50px; color: var(--teks); font-weight: 700; letter-spacing: 8px; margin: 0; }
-.lokasi-info p { font-family: "Montserrat", sans-serif; font-size: 20px; line-height: 1.6; color: var(--teks); margin: 0; max-width: 400px; letter-spacing: 4px; }
-.btn-maps { display: inline-block; background: var(--hijau-tua); color: #8EA67E; padding: 10px 32px; border-radius: 8px; text-decoration: none; font-size: 16px; font-weight: 500; letter-spacing: 3px; }
+.lokasi-info { flex: 1.1; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0; }
+.lokasi-info h2 { font-family: "Montserrat", sans-serif; font-size: 50px; line-height: 1.2; color: var(--teks); font-weight: 700; letter-spacing: 0.09em; margin: 0; }
+.lokasi-info p { font-family: "Montserrat", sans-serif; font-size: 20px; line-height: 1.03; font-weight: 700; color: var(--teks); margin: 0; max-width: 400px; letter-spacing: 0.01em; }
+.btn-maps { display: inline-block; background: var(--hijau-tua); color: #8EA67E; padding: 7.5px 35px; margin-top: 19px; border-radius: 8px; text-decoration: none; font-size: 16px; font-weight: 500; letter-spacing: 0.1em; }
 .btn-maps:hover { opacity: 0.9; }
 .lokasi-map { flex: 1.2; display: flex; justify-content: center; }
 .lokasi-map iframe { width: 100%; max-width: 440px; height: 280px; border: 0; border-radius: 18px; display: none; }
 .lokasi-map.peta-ok iframe { display: block; }
 .lokasi-map.peta-ok .peta-state { display: none; }
 
-#alamat.skel-teks { min-height: 4.8em; }
+#alamat.skel-teks { min-height: 3.1em; }   /* sebelumnya 4.8em */
 
 /* Kotak status peta (kartu Lokasi berdiri sendiri): memuat / gagal memuat / Google Maps tidak dapat diakses */
 .peta-state {
