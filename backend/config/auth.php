@@ -3,6 +3,9 @@
 // Fungsi pembantu autentikasi admin (session + cookie).
 // Dipakai semua endpoint di backend/api/admin/. Wajib di-require SETELAH response.php.
 
+// Pencatatan kejadian keamanan (gagal mencatat tidak pernah mengganggu request).
+require_once __DIR__ . '/security_log.php';
+
 // Masa berlaku sesi (idle timeout) dalam detik.
 const ADMIN_SESSION_LIFETIME = 1800;
 
@@ -40,6 +43,9 @@ function admin_prepare(array $allowedMethods): void
         header('Vary: Origin');
     } else {
         header_remove('Access-Control-Allow-Origin');        // buang "*" (tidak boleh dipakai dengan cookie)
+        if ($origin !== '') {
+            security_log_foreign_origin($origin);            // hanya mencatat, perilaku tidak berubah
+        }
     }
     header('Access-Control-Allow-Methods: ' . implode(', ', array_merge($allowedMethods, ['OPTIONS'])));
     header('Access-Control-Allow-Headers: Content-Type');
@@ -115,6 +121,16 @@ function admin_destroy_session(): bool
     return session_destroy();
 }
 
+/** Alasan terakhir autentikasi gagal (hanya untuk catatan keamanan, tidak dikirim ke klien). */
+function admin_auth_reason(?string $set = null): string
+{
+    static $reason = 'no_session_cookie';
+    if ($set !== null) {
+        $reason = $set;
+    }
+    return $reason;
+}
+
 /**
  * Kembalikan ['id' => int, 'username' => string] kalau sesi admin valid, selain itu null.
  * Sesi yang idle lebih lama dari ADMIN_SESSION_LIFETIME dianggap berakhir.
@@ -123,6 +139,7 @@ function admin_current(): ?array
 {
     // Tanpa cookie sesi tidak perlu membuat sesi baru (hindari sesi kosong tiap request).
     if (empty($_COOKIE[session_name()])) {
+        admin_auth_reason('no_session_cookie');
         return null;
     }
 
@@ -130,12 +147,14 @@ function admin_current(): ?array
 
     if (empty($_SESSION['admin_id']) || empty($_SESSION['admin_username'])) {
         // Cookie tidak dikenal / sesi kosong: bersihkan, jangan sisakan sesi kosong.
+        admin_auth_reason('invalid_session');
         admin_destroy_session();
         return null;
     }
 
     $last = (int) ($_SESSION['last_activity'] ?? 0);
     if ($last === 0 || (time() - $last) > ADMIN_SESSION_LIFETIME) {
+        admin_auth_reason('session_expired');
         admin_destroy_session();
         return null;
     }
@@ -152,10 +171,15 @@ function admin_current(): ?array
  * Pakai di SEMUA endpoint admin (termasuk card 14 & 15).
  * Tanpa sesi valid -> 401 ADM-4012.
  */
-function admin_require_auth(): array
+function admin_require_auth(bool $logFailure = true): array
 {
     $admin = admin_current();
     if ($admin === null) {
+        // $logFailure = false untuk GET /api/admin/session: FE memanggilnya tiap buka halaman,
+        // "belum login" di sana kejadian normal, bukan percobaan akses.
+        if ($logFailure) {
+            security_log_unauthenticated(admin_auth_reason());
+        }
         respond(401, false, 'Sesi tidak valid. Silakan login kembali', null, 'ADM-4012');
     }
     return $admin;

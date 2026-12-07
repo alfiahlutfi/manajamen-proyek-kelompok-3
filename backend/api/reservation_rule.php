@@ -103,6 +103,7 @@ try {
     respond(200, true, 'Aturan reservasi berhasil diambil', $data);
 
 } catch (PDOException $e) {
-    error_log('[reservation_rule.php] ' . $e->getMessage());
+    error_log('[reservation_rule.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Aturan reservasi gagal dimuat', null, 'ATR-5002');
 }

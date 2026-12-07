@@ -10,7 +10,7 @@ admin_prepare(['GET']);
 
 try {
     // Tanpa sesi valid -> 401 ADM-4012
-    $admin = admin_require_auth();
+    $admin = admin_require_auth(false);
 
     // Simulasi error (hanya aktif jika APP_DEBUG = true)
     simulate_error('Pemeriksaan sesi gagal diproses', 'ADM-5001');
@@ -23,6 +23,7 @@ try {
         ],
     ]);
 } catch (Throwable $e) {
-    error_log('[ADM-5002] session: ' . $e->getMessage());
+    error_log('[ADM-5002] session: ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Pemeriksaan sesi gagal diproses', null, 'ADM-5002');
 }

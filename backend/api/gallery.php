@@ -41,7 +41,8 @@ function kirim_daftar_galeri(): void
         respond(200, true, 'Foto galeri berhasil diambil', $data);
 
     } catch (PDOException $e) {
-        error_log('[gallery.php] ' . $e->getMessage());
+        error_log('[gallery.php] ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Foto galeri gagal dimuat', null, 'GAL-5002');
     }
 }
@@ -81,7 +82,8 @@ function kirim_detail_galeri(): void
         ]);
 
     } catch (PDOException $e) {
-        error_log('[gallery.php] ' . $e->getMessage());
+        error_log('[gallery.php] ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Detail foto galeri gagal dimuat', null, 'GAL-5004');
     }
 }

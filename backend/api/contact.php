@@ -61,6 +61,7 @@ try {
     ]);
 
 } catch (PDOException $e) {
-    error_log('[contact.php] ' . $e->getMessage());
+    error_log('[contact.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Data kontak gagal dimuat', null, 'CON-5002');
 }

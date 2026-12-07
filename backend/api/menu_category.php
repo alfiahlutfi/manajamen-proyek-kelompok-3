@@ -36,6 +36,7 @@ try {
     respond(200, true, 'Daftar kategori menu berhasil diambil', $data);
 
 } catch (PDOException $e) {
-    error_log('[menu_category.php] ' . $e->getMessage());
+    error_log('[menu_category.php] ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Daftar kategori menu gagal dimuat', null, 'KTG-5002');
 }

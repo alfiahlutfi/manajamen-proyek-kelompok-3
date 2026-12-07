@@ -40,7 +40,8 @@ if ($method === 'GET') {
         $data = array_map('bentuk_kategori', $rows);
         respond(200, true, $data ? 'Daftar kategori berhasil diambil' : 'Belum ada kategori', $data);
     } catch (Throwable $e) {
-        error_log('[KTG-5003] admin/kategori GET: ' . $e->getMessage());
+        error_log('[KTG-5003] admin/kategori GET: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Gagal memuat daftar kategori', null, 'KTG-5003');
     }
 }
@@ -82,7 +83,8 @@ if ($method === 'DELETE') {
 
         respond(200, true, 'Kategori berhasil dihapus', ['id' => $id]);
     } catch (Throwable $e) {
-        error_log('[KTG-5006] admin/kategori DELETE: ' . $e->getMessage());
+        error_log('[KTG-5006] admin/kategori DELETE: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Kategori gagal dihapus', null, 'KTG-5006');
     }
 }
@@ -141,7 +143,8 @@ if ($ubahStatus) {
             ambil_kategori($pdo, $id)
         );
     } catch (Throwable $e) {
-        error_log('[KTG-5005] admin/kategori PUT status: ' . $e->getMessage());
+        error_log('[KTG-5005] admin/kategori PUT status: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Status kategori gagal diubah', null, 'KTG-5005');
     }
 }
@@ -204,6 +207,7 @@ try {
         ambil_kategori($pdo, $id)
     );
 } catch (Throwable $e) {
-    error_log('[KTG-5004] admin/kategori ' . $method . ': ' . $e->getMessage());
+    error_log('[KTG-5004] admin/kategori ' . $method . ': ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Kategori gagal disimpan', null, 'KTG-5004');
 }

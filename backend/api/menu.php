@@ -83,7 +83,8 @@ function kirim_menu_pilihan(): void
         respond(200, true, 'Menu pilihan berhasil diambil', $data);
 
     } catch (Throwable $e) {
-        error_log('[menu.php] ' . $e->getMessage());
+        error_log('[menu.php] ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Menu pilihan gagal dimuat', null, 'MNU-5002');
     }
 }
@@ -143,7 +144,8 @@ function kirim_menu_per_kategori(): void
         respond(200, true, 'Daftar menu berhasil diambil', $data);
 
     } catch (PDOException $e) {
-        error_log('[menu.php] ' . $e->getMessage());
+        error_log('[menu.php] ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Daftar menu gagal dimuat', null, 'MNU-5004');
     }
 }
@@ -190,7 +192,8 @@ function kirim_detail_menu(): void
         ]);
 
     } catch (PDOException $e) {
-        error_log('[menu.php] ' . $e->getMessage());
+        error_log('[menu.php] ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Detail menu gagal dimuat', null, 'MNU-5006');
     }
 }

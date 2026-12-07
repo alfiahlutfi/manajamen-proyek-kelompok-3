@@ -51,6 +51,7 @@ try {
         ['label' => $label, 'menu' => $menu]
     );
 } catch (Throwable $e) {
-    error_log('[MNU-5013] admin/menu_berlabel: ' . $e->getMessage());
+    error_log('[MNU-5013] admin/menu_berlabel: ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Gagal memuat menu berlabel', null, 'MNU-5013');
 }

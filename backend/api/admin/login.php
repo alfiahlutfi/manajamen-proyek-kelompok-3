@@ -47,12 +47,14 @@ try {
     $valid = password_verify($password, $hash);
 
     if (!$admin || !$valid) {
+        security_log_login_failed($admin ? (int) $admin['id'] : null, $username, $admin ? 'wrong_password' : 'unknown_user');
         respond(401, false, 'Username atau password salah', null, 'ADM-4011');
     }
 
     // 5. Status akun baru diperiksa SETELAH password cocok
     //    (403 tidak membocorkan keberadaan username).
     if (strtolower((string) $admin['status']) !== 'aktif') {
+        security_log('login_inactive_account', 'warning', 403, ['admin_id' => (int) $admin['id'], 'detail' => 'account_inactive']);
         respond(403, false, 'Akun tidak aktif', null, 'ADM-4031');
     }
 
@@ -64,12 +66,15 @@ try {
     $_SESSION['login_at']       = time();
     $_SESSION['last_activity']  = time();
 
+    security_log('login_success', 'info', 200, ['admin_id' => (int) $admin['id']]);
+
     // 7. Response: password / hash TIDAK ikut dikirim
     respond(200, true, 'Login berhasil', [
         'id'       => (int) $admin['id'],
         'username' => (string) $admin['username'],
     ]);
 } catch (Throwable $e) {
-    error_log('[ADM-5002] login: ' . $e->getMessage());
+    error_log('[ADM-5002] login: ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Login gagal diproses', null, 'ADM-5002');
 }

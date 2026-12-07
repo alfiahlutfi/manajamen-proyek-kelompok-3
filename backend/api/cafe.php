@@ -28,7 +28,8 @@ try {
     respond(200, true, 'Profil cafe berhasil diambil', $row);
 
 } catch (PDOException $e) {
-    error_log('[cafe.php] ' . $e->getMessage());
+    error_log('[cafe.php] ' . $e->getMessage());
+    app_log_exception($e);
     // 3. PERBAIKAN: Ditambah null dan kode error 'CAF-5002'
     respond(500, false, 'Profil cafe gagal dimuat', null, 'CAF-5002');
 }    

@@ -44,7 +44,8 @@ if ($method === 'GET') {
     try {
         respond(200, true, 'Menu pilihan beranda berhasil diambil', ambil_pengaturan_menu_pilihan($pdo));
     } catch (Throwable $e) {
-        error_log('[MNU-5012] admin/menu_pilihan GET: ' . $e->getMessage());
+        error_log('[MNU-5012] admin/menu_pilihan GET: ' . $e->getMessage());
+        app_log_exception($e);
         respond(500, false, 'Gagal memuat menu pilihan beranda', null, 'MNU-5012');
     }
 }
@@ -166,6 +167,7 @@ try {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    error_log('[MNU-5014] admin/menu_pilihan PUT: ' . $e->getMessage());
+    error_log('[MNU-5014] admin/menu_pilihan PUT: ' . $e->getMessage());
+    app_log_exception($e);
     respond(500, false, 'Menu pilihan beranda gagal disimpan', null, 'MNU-5014');
 }

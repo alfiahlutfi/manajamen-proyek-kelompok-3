@@ -1,0 +1,54 @@
+# Pemantauan ketersediaan website + API Café Ácala (browser sungguhan, karena InfinityFree
+# menantang klien tanpa JavaScript). Lihat docs/UPTIME_MONITORING.md.
+#
+# Hasil:  OK            -> hijau
+#         INCONCLUSIVE  -> hijau + peringatan (hosting menahan pemeriksa; BUKAN bukti down)
+#         FAIL          -> merah -> GitHub mengirim email "workflow run failed"
+#
+# Catatan GitHub: jadwal berjalan "sebisanya" (bisa tertunda belasan menit) dan hanya dari branch
+# default. Di repo publik, jadwal dinonaktifkan otomatis setelah 60 hari tanpa aktivitas repo.
+name: Uptime Monitor
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'        # tiap 30 menit (menit 7 dan 37; hindari menit 0 yang padat)
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Kosongkan untuk memakai SITE_URL bawaan. Isi alamat lain untuk menguji (mis. https://tidak-ada.invalid)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Periksa website dan API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Pasang Playwright (Chromium)
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Periksa
+        env:
+          # Bisa diganti tanpa mengubah kode: GitHub -> Settings -> Secrets and variables -> Actions -> Variables
+          SITE_URL: ${{ github.event.inputs.site_url || vars.SITE_URL || 'https://acalacne.page.gd' }}
+          API_PATHS: ${{ vars.API_PATHS || '/backend/api/cafe.php,/backend/api/operating_hours.php' }}
+          EXPECT_TEXT: ${{ vars.EXPECT_TEXT || 'Caf[eé]|Acala|Ácala' }}
+          CHALLENGE_MARKERS: ${{ vars.CHALLENGE_MARKERS }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}   # opsional (Discord/Slack-compatible)
+        run: node .github/uptime/run.js
