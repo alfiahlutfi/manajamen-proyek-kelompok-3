@@ -14,6 +14,8 @@
 <body>
   <header id="navbar" class="nav-acala"></header>
 
+
+
   <main class="menu-page">
     <div class="menu-layout">
 
@@ -34,9 +36,11 @@
   <!-- FOOTER GLOBAL (diisi otomatis oleh js/layout.js) -->
   <footer id="footer" class="footer-section"></footer>
 
+  <script src="js/offline.js"></script>
   <script src="js/api.js"></script>
   <script src="js/layout.js"></script>
   <script src="js/menu.js"></script>
+  <script src="js/analytics.js"></script>
 
 <!-- MODAL / POP-UP DETAIL MENU -->
 <div id="menuDetailModal" class="menu-modal-overlay" onclick="tutupModalOverlay(event)" style="display: none;" aria-hidden="true">
@@ -66,7 +70,7 @@
         <div class="modal-img-wrapper">
           <img id="modalMenuImg" src="" alt="Foto Menu" class="modal-img" style="display: none;" />
           <div id="modalImgPlaceholder" class="img-placeholder" style="display: none;">
-            <img src="assets/Placeholder Menu.jpg" alt="Placeholder Menu" style="max-height: 100%; object-fit: contain; border-radius: 12px;" />
+            <img src="assets/Placeholder Menu.svg" alt="Placeholder Menu" />
           </div>
         </div>
 

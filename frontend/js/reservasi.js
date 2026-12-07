@@ -64,7 +64,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   MuatNomorWhatsApp();
 
-  // Muat data dari API
+  // Tiap kartu dimuat sendiri: galeri area, jam operasional (pilihan jam), dan aturan reservasi.
+  // Skeleton / pesan gagal ada di kartu masing-masing, tidak ada skeleton halaman penuh.
   MuatDataAreaReservasi();
   MuatDataJamOperasional();
   MuatDataAturanReservasi();
@@ -75,19 +76,25 @@ document.addEventListener('DOMContentLoaded', () => {
  * Mengembalikan true bila nomor berhasil didapat. ?error=contact untuk simulasi gagal.
  */
 async function MuatNomorWhatsApp() {
-  if (new URLSearchParams(window.location.search).get('error') === 'contact') return false;
+  // Status footer (window.kontakGagal) HANYA dikelola js/layout.js. Fungsi ini tidak menyentuhnya,
+  // supaya hasil pemuatan kontak di footer tidak tertimpa (ke true maupun false) dari halaman ini.
+  const gagalKontak = () => false;
+
+  if (new URLSearchParams(window.location.search).get('error') === 'contact') return gagalKontak();
   try {
     const c = await fetchData('/contact');
-    const sumber = (c && (c.url_whatsapp || c.nomor_telepon)) || '';
+    if (!c || typeof c !== 'object') return gagalKontak();
+
+    const sumber = c.url_whatsapp || c.nomor_telepon || '';
     let digit = String(sumber).replace(/\D+/g, '');
-    if (!digit) return false;
+    if (!digit) return false; // data kontak ada tetapi nomor WhatsApp belum diisi: bukan gagal memuat
     if (digit.startsWith('0')) digit = '62' + digit.slice(1);
     NOMOR_WA_CAFE = digit;
     InisialisasiFloatingWA();
     return true;
   } catch (e) {
     console.warn('Nomor WhatsApp dari API /contact tidak tersedia:', e);
-    return false;
+    return gagalKontak();
   }
 }
 
@@ -141,13 +148,6 @@ function updateSubmitState() {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-function formatYYYYMMDD(d) {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 /**
  * Pasang Event Listener Form & Input Real-time
@@ -311,18 +311,6 @@ async function MuatDataAreaReservasi(forceError = false) {
 /**
  * Tangani jika foto area gagal memuat (404/broken) tanpa menghilangkan informasi kartu
  */
-function tanganiErrorFotoPolaroid(imgElement, namaArea) {
-  const wrapper = imgElement.closest('.polaroid-img-wrap');
-  if (wrapper) {
-    wrapper.innerHTML = `
-      <div class="polaroid-placeholder-wrap" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #8A8F88; background: #1A281E; padding: 10px; text-align: center;">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-        <span style="font-size: 11px; margin-top: 6px;">Foto ${namaArea} gagal dimuat</span>
-      </div>
-    `;
-  }
-}
-
 function formatCaptionNama(nama) {
   if (!nama) return '';
   // Potong pada kata "Lantai" agar baris rapi seperti desain referensi

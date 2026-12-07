@@ -146,6 +146,56 @@ async function bukaDetailMenu(menuId) {
   }
 }
 
+
+// ======================================================
+// FETCH JSON BERSAMA
+// 1) Memakai request yang sudah dimulai lebih awal oleh script inline di <head> (window.__awal).
+// 2) Request URL yang sama dalam 10 detik (contoh: /cafe dipanggil layout.js DAN beranda.js)
+//    memakai satu hasil yang sama, jadi tidak ada request dobel di jaringan lambat.
+// 3) Hasil gagal tidak disimpan, jadi tombol "Muat Ulang" selalu meminta ulang ke server.
+// ======================================================
+const _jsonBersama = new Map();
+const UMUR_BERSAMA_MS = 10000;
+const UMUR_GAGAL_MS   = 1500;
+
+function ambilJsonBersama(url) {
+    const ada = _jsonBersama.get(url);
+    if (ada && Date.now() - ada.t < ada.umur) return ada.p;
+
+    const awal = window.__awal && window.__awal[url];
+    if (awal) delete window.__awal[url];
+
+    const p = (async () => {
+        let res;
+        if (awal) {
+            res = await awal;
+        } else {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 30000);
+            try {
+                res = await fetch(url, { signal: controller.signal, headers: { "Accept": "application/json" } });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+        if (!res.ok) return { ok: false, status: res.status, json: null };
+        return { ok: true, status: res.status, json: await res.json() };
+    })();
+
+    const catatan = { t: Date.now(), umur: UMUR_BERSAMA_MS, p };
+    _jsonBersama.set(url, catatan);
+
+    // Hasil GAGAL tetap dibagi ke pemanggil lain yang datang bersamaan (layout.js & beranda.js)
+    // selama UMUR_GAGAL_MS, supaya tidak muncul request kedua. Setelah itu entri tidak berlaku lagi,
+    // jadi tombol "Muat Ulang" tetap meminta ulang ke server.
+    const tandaiGagal = () => { catatan.t = Date.now(); catatan.umur = UMUR_GAGAL_MS; };
+    p.then(
+        (h) => { if (!h.ok || !h.json || !h.json.success) tandaiGagal(); },
+        tandaiGagal
+    );
+    return p;
+}
+
 async function fetchData(endpoint) {
     const cleanEndpoint = endpoint.startsWith("/") ? endpoint : "/" + endpoint;
 
@@ -184,17 +234,20 @@ async function fetchData(endpoint) {
     }
 
     try {
-        const res = await fetch(url);
+        const hasil = await ambilJsonBersama(url);
 
-        if (!res.ok) {
-            console.warn(`API ${fileName} merespon status HTTP ${res.status}`);
+        if (!hasil.ok) {
+            console.warn(`API ${fileName} merespon status HTTP ${hasil.status}`);
             return null;
         }
 
-        const json = await res.json();
+        const json = hasil.json;
 
-        if (!json.success) {
-            console.warn(`API ${fileName} mengembalikan pesan gagal:`, json.message);
+        if (!json || !json.success) {
+            console.warn(
+                `API ${fileName} mengembalikan pesan gagal:`,
+                json && json.message ? json.message : "Format respons tidak valid."
+            );
             return null;
         }
 
@@ -211,7 +264,11 @@ async function fetchData(endpoint) {
 
         return data;
     } catch (err) {
-        console.error(`Gagal koneksi ke endpoint ${endpoint}:`, err);
+        if (err && err.name === "AbortError") {
+            console.error(`Request API ${endpoint} melewati batas waktu 30 detik.`);
+        } else {
+            console.error(`Gagal koneksi ke endpoint ${endpoint}:`, err);
+        }
         return null;
     }
 }

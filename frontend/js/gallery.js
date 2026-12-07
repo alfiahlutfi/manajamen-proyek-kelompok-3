@@ -6,7 +6,6 @@
 "use strict";
 
 const GAL_LOGO        = "assets/logo_acala.png";
-const GAL_MIN_SKELETON = 300;                        // ms, supaya skeleton tidak berkedip
 const GAL_BATAS_HERO   = 8000;                       // ms, batas tunggu gambar banner
 const GAL_FOTO_AWAL    = 8;                          // foto yang langsung dimuat; sisanya menyusul saat mendekati layar
 
@@ -176,9 +175,42 @@ function buatToast(teks, id, onUlang) {
   return toast;
 }
 
+// Banner merah penuh lebar, mengikuti posisi dan gaya banner gagal di halaman lain.
+// Tinggi dan posisi otomatis mengikuti navbar yang sedang tampil.
+function tampilkanBannerGaleri(teks) {
+  let wadah = document.getElementById("banner-gagal-wadah");
+  if (!wadah) {
+    wadah = document.createElement("div");
+    wadah.id = "banner-gagal-wadah";
+    document.body.appendChild(wadah);
+  }
+
+  if ([...wadah.children].some((el) => el.textContent === teks)) return;
+
+  const nav = document.querySelector(".nav-acala");
+  const tinggi = nav ? Math.round(nav.getBoundingClientRect().height) : 70;
+  wadah.style.top = tinggi + "px";
+  wadah.style.setProperty("--tinggi-banner", tinggi + "px");
+
+  const banner = document.createElement("div");
+  banner.className = "banner-gagal";
+  banner.setAttribute("role", "alert");
+  banner.textContent = teks;
+
+  const tutup = () => {
+    banner.classList.remove("tampil");
+    setTimeout(() => banner.remove(), 300);
+  };
+
+  banner.addEventListener("click", tutup);
+  wadah.appendChild(banner);
+  requestAnimationFrame(() => banner.classList.add("tampil"));
+  setTimeout(tutup, 800);
+}
+
 function tampilkanGagal() {
   hapusPesan();
-  document.body.appendChild(buatToast("Gagal memuat Gallery", "galeri-toast", muatGaleri));
+  tampilkanBannerGaleri("Gagal Memuat Gallery");
   elArea.setAttribute("aria-busy", "false");
 }
 
@@ -211,11 +243,8 @@ const pengamat = ("IntersectionObserver" in window)
   : null;
 
 function munculkanKotak(el) {
-  if (!el._siap || (pengamat && !el._terlihat) || el.classList.contains("muncul")) return;
-  const jeda = kurangiGerak ? 0 : Math.min(urutMuncul++, 6) * 70;
-  clearTimeout(jedaMuncul);
-  jedaMuncul = setTimeout(() => { urutMuncul = 0; }, 160);
-  el.style.setProperty("--d", `${jeda}ms`);
+  // Tampilkan foto secara langsung tanpa fade, zoom, jeda, atau animasi.
+  if (!el._siap || (pengamat && !el._terlihat)) return;
   el.classList.remove("memuat");
   el.classList.add("muncul");
 }
@@ -400,13 +429,10 @@ async function muatGaleri() {
   const nomor = ++nomorMuat;
   tampilkanSkeleton();
 
-  const mulai = Date.now();
   const data = await fetchData("/gallery");   // null bila gagal
 
   // Gagal: skeleton tetap tampil, pesan "Gagal memuat galeri" di atasnya.
   if (!Array.isArray(data)) {
-    const sisa = GAL_MIN_SKELETON - (Date.now() - mulai);
-    if (sisa > 0) await tunggu(sisa);
     if (nomor !== nomorMuat) return;
     tampilkanGagal();
     return;
@@ -417,19 +443,18 @@ async function muatGaleri() {
   const fotoBanner = semua[0] || null;
   daftarFoto = semua.slice(1);
 
-  // Banner dan foto dimuat bersamaan; tiap foto muncul begitu siap.
+  // Banner dan grid foto berdiri sendiri: grid tampil begitu data tiba (tiap foto muncul begitu
+  // siap), banner menunggu gambarnya sendiri tanpa menahan grid.
   hapusPesan();
   const heroSiap = pasangBanner(fotoBanner);
   renderGrid();
-
-  await Promise.race([heroSiap, tunggu(GAL_BATAS_HERO)]);
-  const sisa = GAL_MIN_SKELETON - (Date.now() - mulai);
-  if (sisa > 0) await tunggu(sisa);
-  if (nomor !== nomorMuat) return;
-
-  elHero.classList.remove("memuat");
-  elHero.classList.add("siap");                  // memicu animasi zoom banner + judul
   elArea.setAttribute("aria-busy", "false");
+
+  Promise.race([heroSiap, tunggu(GAL_BATAS_HERO)]).then(() => {
+    if (nomor !== nomorMuat) return;
+    elHero.classList.remove("memuat");
+    elHero.classList.add("siap");                // memicu animasi zoom banner + judul
+  });
 }
 
 muatGaleri();

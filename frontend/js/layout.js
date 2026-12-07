@@ -8,7 +8,6 @@ const MENU_NAV = [
   { label: "Menu", href: "menu.html" },
   { label: "Event", href: "event.html" },
   { label: "Gallery", href: "gallery.html" },
-  { label: "Reservation", href: "reservasi.html" },
 ];
 
 // Link di footer (satu-satunya sumber untuk SEMUA halaman)
@@ -16,8 +15,55 @@ const FOOTER_NAV = [
   { label: "Menu", href: "menu.html" },
   { label: "Event", href: "event.html" },
   { label: "Gallery", href: "gallery.html" },
-  { label: "Reservation", href: "reservasi.html" },
 ];
+
+// =========================================================
+// NOTIFIKASI "KONTAK GAGAL DIMUAT"
+// Bila data kontak (API /contact) gagal diambil, ikon kontak di footer
+// (Instagram, TikTok, Email, WhatsApp) tetap tampil. Notifikasi merah
+// muncul sebentar di atas layar HANYA saat ikon-ikon itu ditekan.
+// Simulasi: tambahkan ?error=contact pada URL.
+// =========================================================
+const PESAN_KONTAK_GAGAL = "Kontak Gagal Dimuat";
+const DURASI_NOTIF_MS = 800;
+let timerNotifKontak = null;
+
+window.kontakGagal = false;
+
+function tampilkanNotifKontakGagal() {
+  let notif = document.getElementById("notif-kontak-gagal");
+
+  if (!notif) {
+    notif = document.createElement("div");
+    notif.id = "notif-kontak-gagal";
+    notif.className = "notif-kontak-gagal";
+    notif.setAttribute("role", "alert");
+    notif.textContent = PESAN_KONTAK_GAGAL;
+    document.body.appendChild(notif);
+  }
+
+  // Tampil tepat di bawah navbar (navbar bersifat sticky di atas layar)
+  const nav = document.querySelector(".nav-acala");
+  notif.style.top = (nav ? Math.round(nav.getBoundingClientRect().bottom) : 0) + "px";
+
+  // Reflow agar animasi masuk berjalan ulang bila ikon ditekan berkali-kali
+  notif.classList.remove("tampil");
+  void notif.offsetWidth;
+  notif.classList.add("tampil");
+
+  clearTimeout(timerNotifKontak);
+  timerNotifKontak = setTimeout(() => notif.classList.remove("tampil"), DURASI_NOTIF_MS);
+}
+
+// Dipakai juga oleh tombol WhatsApp melayang di halaman Reservasi
+function tanganiKlikKontak(event) {
+  if (!window.kontakGagal) return;
+  event.preventDefault();
+  tampilkanNotifKontakGagal();
+}
+
+window.tampilkanNotifKontakGagal = tampilkanNotifKontakGagal;
+window.tanganiKlikKontak = tanganiKlikKontak;
 
 // Render footer global ke <footer id="footer" class="footer-section"></footer>
 function renderFooter() {
@@ -34,7 +80,7 @@ function renderFooter() {
   <!-- Kolom 1: Logo -->
   <div class="footer-col footer-brand-col">
     <a href="index.html" aria-label="Café Ácala - Beranda">
-      <img src="assets/logo_acala.png" alt="Logo Café Ácala" class="footer-logo-img" loading="lazy">
+      <img src="assets/logo_acala.webp" alt="Logo Café Ácala" class="footer-logo-img" loading="lazy">
     </a>
   </div>
 
@@ -243,21 +289,29 @@ async function renderLayout() {
   // Footer global (dirender sebelum link kontak diisi dari database)
   renderFooter();
 
-  // 2. AMBIL DATA KONTAK & KAFE DARI DATABASE
+  // 2. AMBIL DATA KONTAK DARI DATABASE
+  // Cukup /contact: endpoint ini sudah membaca whatsapp, email, instagram, dan tiktok dari tabel cafe.
+  // (/cafe tidak mengirim kolom-kolom itu, jadi dulu dipanggil tanpa guna; sekarang tidak perlu lagi.)
   let contact = null;
   let cafe = null;
   try {
     if (typeof fetchData === "function") {
-      const [contactResponse, cafeResponse] = await Promise.all([
-        fetchData("/contact").catch(() => null),
-        fetchData("/cafe").catch(() => null)
-      ]);
+      const contactResponse = await fetchData("/contact").catch(() => null);
       contact = Array.isArray(contactResponse) ? contactResponse[0] : contactResponse;
-      cafe = Array.isArray(cafeResponse) ? cafeResponse[0] : cafeResponse;
     }
   } catch (err) {
     console.warn("Gagal mengambil data dari database:", err);
   }
+
+  // ?error=contact -> simulasi kontak gagal dimuat (untuk pengujian SQA)
+  if (new URLSearchParams(location.search).get("error") === "contact") {
+    contact = null;
+    cafe = null;
+  }
+
+  // Gagal = request /contact gagal / tidak mengembalikan data.
+  // (Data ada tetapi sebagian kolom kosong BUKAN gagal; ikonnya saja yang disembunyikan.)
+  window.kontakGagal = !contact || typeof contact !== "object";
 
   const c = contact || {};
   const k = cafe || {};
@@ -281,10 +335,29 @@ async function renderLayout() {
     }
   }
 
-  setLink("footer-whatsapp", waUrl, null, "inline-flex");
-  setLink("footer-email", emailUrl, null, "inline-flex");
-  setLink("footer-instagram", /^https?:\/\//i.test(igVal) ? igVal : "", null, "inline-flex");
-  setLink("footer-tiktok", /^https?:\/\//i.test(ttVal) ? ttVal : "", null, "inline-flex");
+  const idIkonKontak = ["footer-whatsapp", "footer-email", "footer-instagram", "footer-tiktok"];
+
+  if (window.kontakGagal) {
+    // Kontak gagal dimuat: ikon tetap tampil, tetapi tidak membuka tautan apa pun
+    idIkonKontak.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.href = "#";
+      el.removeAttribute("target");
+      el.style.display = "inline-flex";
+    });
+  } else {
+    setLink("footer-whatsapp", waUrl, null, "inline-flex");
+    setLink("footer-email", emailUrl, null, "inline-flex");
+    setLink("footer-instagram", /^https?:\/\//i.test(igVal) ? igVal : "", null, "inline-flex");
+    setLink("footer-tiktok", /^https?:\/\//i.test(ttVal) ? ttVal : "", null, "inline-flex");
+  }
+
+  // Saat kontak gagal dimuat, menekan ikon menampilkan notifikasi
+  idIkonKontak.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", tanganiKlikKontak);
+  });
 
   const copyright = document.querySelector(".footer-bottom p");
   if (copyright) {
