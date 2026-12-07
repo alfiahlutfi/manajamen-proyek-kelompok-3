@@ -8,7 +8,6 @@ const MENU_NAV = [
   { label: "Menu", href: "menu.html" },
   { label: "Event", href: "event.html" },
   { label: "Gallery", href: "gallery.html" },
-  { label: "Reservation", href: "reservasi.html" },
 ];
 
 // Link di footer (satu-satunya sumber untuk SEMUA halaman)
@@ -16,7 +15,6 @@ const FOOTER_NAV = [
   { label: "Menu", href: "menu.html" },
   { label: "Event", href: "event.html" },
   { label: "Gallery", href: "gallery.html" },
-  { label: "Reservation", href: "reservasi.html" },
 ];
 
 // =========================================================
@@ -82,7 +80,7 @@ function renderFooter() {
   <!-- Kolom 1: Logo -->
   <div class="footer-col footer-brand-col">
     <a href="index.html" aria-label="Café Ácala - Beranda">
-      <img src="assets/logo_acala.png" alt="Logo Café Ácala" class="footer-logo-img" loading="lazy">
+      <img src="assets/logo_acala.webp" alt="Logo Café Ácala" class="footer-logo-img" loading="lazy">
     </a>
   </div>
 
@@ -291,17 +289,15 @@ async function renderLayout() {
   // Footer global (dirender sebelum link kontak diisi dari database)
   renderFooter();
 
-  // 2. AMBIL DATA KONTAK & KAFE DARI DATABASE
+  // 2. AMBIL DATA KONTAK DARI DATABASE
+  // Cukup /contact: endpoint ini sudah membaca whatsapp, email, instagram, dan tiktok dari tabel cafe.
+  // (/cafe tidak mengirim kolom-kolom itu, jadi dulu dipanggil tanpa guna; sekarang tidak perlu lagi.)
   let contact = null;
   let cafe = null;
   try {
     if (typeof fetchData === "function") {
-      const [contactResponse, cafeResponse] = await Promise.all([
-        fetchData("/contact").catch(() => null),
-        fetchData("/cafe").catch(() => null)
-      ]);
+      const contactResponse = await fetchData("/contact").catch(() => null);
       contact = Array.isArray(contactResponse) ? contactResponse[0] : contactResponse;
-      cafe = Array.isArray(cafeResponse) ? cafeResponse[0] : cafeResponse;
     }
   } catch (err) {
     console.warn("Gagal mengambil data dari database:", err);

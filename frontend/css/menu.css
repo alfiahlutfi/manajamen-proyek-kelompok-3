@@ -25,13 +25,19 @@
 }
 
 .menu-layout {
+  /* SKALA DESAIN (Figma 1440px): --k = lebar layar / 1440, jadi 1u = 1px desain pada layar 1440px.
+     Semua ukuran sidebar & kartu ikut mengecil/membesar sebanding lebar layar, sehingga saat browser
+     di-zoom tampilannya tetap sama: sidebar di kiri, 3 kartu menu di kanan. */
+  --k: tan(atan2(100vw, 1440px));
+  --u: calc(var(--k) * 1px);
   display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 30px;
+  grid-template-columns: calc(273.7 * var(--u)) calc(1020 * var(--u));   /* sidebar | blok menu (3 kartu 286,2 + 2 jarak 80,7) */
+  gap: calc(64.9 * var(--u));                                             /* jarak sidebar -> kartu pertama */
   width: 100% !important;
   max-width: 100vw !important;
   margin: 0 !important;
-  padding: 0 20px 0 0 !important; 
+  padding: 0 calc(81.4 * var(--u)) 0 0 !important;                        /* sisa kanan: 1440 - 273.7 - 64.9 - 1020 */
+  min-height: 0;                                                          /* tinggi mengikuti isi (sidebar / kartu) */
   flex: 1;
   align-items: stretch !important;
   box-sizing: border-box;
@@ -40,14 +46,18 @@
 
 aside {
   background-color: var(--acala-hijau-sidebar, #C2D0BC) !important;
-  padding: 25px 15px !important;
-  border-top-right-radius: 28px !important;
-  border-bottom-right-radius: 28px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;                /* daftar kategori di tengah tinggi sidebar -> jarak ke navbar = jarak ke footer */
+  /* atas/bawah sama 63.6 (minimal) | kanan/kiri 17.85 -> daftar kategori selebar 238 */
+  padding: calc(63.6 * var(--u)) calc(17.85 * var(--u)) calc(63.6 * var(--u)) calc(17.85 * var(--u)) !important;
+  border-top-right-radius: calc(33.33 * var(--u)) !important;
+  border-bottom-right-radius: calc(33.33 * var(--u)) !important;
   border-top-left-radius: 0px !important;
   border-bottom-left-radius: 0px !important;
   margin: 0 !important;
-  box-shadow: 6px 0 20px rgba(0, 45, 20, 0.05);
-  border-right: 2px solid rgba(255, 255, 255, 0.4);
+  /* garis hijau muda di sisi kanan (menempati jarak 15u antara sidebar dan menu) */
+  box-shadow: calc(13 * var(--u)) 0 0 #E2EADF;
   position: relative !important;
   top: 0 !important;
   height: 100% !important;
@@ -63,42 +73,69 @@ aside {
 .kategori-list {
   list-style: none;
   padding: 0;
-  margin-top: 30px !important;
+  margin: 0 !important;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: calc(8.7 * var(--u));              /* jarak antar kategori (tinggi 47,4 + jarak 8,7 = 56,1 per item) */
+  width: 100%;
 }
 
 .kategori-list li {
-  padding: 10px 16px;
+  box-sizing: border-box;
+  height: calc(47.4 * var(--u));
+  padding: 0 calc(8.5 * var(--u));
   font-family: "Montserrat", sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 1.5px;
-  color: #2D4229;
+  font-size: calc(19 * var(--u));
+  line-height: 100%;
+  font-weight: 400;
+  letter-spacing: 15%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--acala-hijau-tua, #2d5f2e);
   background-color: transparent !important;
-  border-radius: 50px;
+  border-radius: calc(23.7 * var(--u));
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   white-space: nowrap;
-  text-align: center;
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;          /* kategori biasa rata kiri (seperti sebelumnya) */
+  text-align: left;
 }
 
-.kategori-list li:hover:not(.aktif) {
-  color: var(--acala-teks-dark, #2d5f2e) !important;
-  background-color: #EAEAEA !important;
-  transform: scale(1.02);
+/* Pil penanda kategori (dibuat & digeser oleh js/menu.js):
+   - .kat-pil-aktif : pil abu-abu solid di kategori terpilih; pindah langsung (tanpa meluncur) saat diklik
+   - .kat-pil-hover : pil abu-abu 50% yang "parkir" di balik pil aktif; saat ada item di-hover ia meluncur
+                      ke item itu, dan saat kursor keluar daftar ia meluncur kembali ke kategori aktif */
+.kategori-list { position: relative; }
+.kat-pil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(26 * var(--u));          /* tinggi pil, rapat ke teks */
+  border-radius: 999px;
+  background-color: #D8D8D8;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
 }
+.kat-pil-aktif { opacity: 1; }
+.kat-pil-hover { opacity: .5; }         /* opasitas hover 50% */
+.kat-pil-hover.siap { transition: transform .28s cubic-bezier(.4, 0, .2, 1); }   /* durasi & kelembutan luncuran */
+
+.kategori-list li { position: relative; z-index: 1; }   /* teks di atas pil */
 
 .kategori-list li.aktif {
-  background-color: #E2EADF !important;
   color: var(--acala-hijau-tua, #2d5f2e) !important;
   font-weight: 700;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+  justify-content: center;              /* teks kategori aktif di tengah pil */
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kat-pil-hover.siap { transition: none; }
 }
 
 /* ======================================================
@@ -109,16 +146,36 @@ aside {
    ====================================================== */
 .menu-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 25px 20px !important; 
-  align-items: center;
-  min-height: 420px;
-  padding-top: 30px !important; 
-  padding-left: 25px !important; /* <--- Di bagian inilah letak pengaturannya */
+  width: 100%;                                /* = blok menu 960u */
+  grid-template-columns: repeat(3, calc(286.2 * var(--u)));   /* selalu 3 kolom, kartu 286,2 u */
+  justify-content: space-between;             /* jarak antar kolom 80,7 u */
+  justify-items: start;
+  gap: calc(47.4 * var(--u)) 0 !important;    /* jarak antar baris kartu */
+  align-items: start;                      /* kartu selalu menempel di bagian atas grid */
+  align-content: start;
+  min-height: 0;
+  padding: 0 !important;
 }
 
 .menu-grid.swap {
   animation: masuk 0.35s ease-in-out;
+}
+
+/* ======================================================
+   JARAK KARTU MENU: NAVBAR -> KARTU  =  PAGER -> FOOTER
+   Area kartu + pager diletakkan di tengah tinggi halaman (tinggi mengikuti sidebar),
+   sehingga jarak ke navbar di atas dan ke footer di bawah selalu SAMA.
+   Padding atas/bawah di bawah ini memastikan jarak minimal 60px (sesuai desain)
+   walau sidebar pendek. Angka -25px dan -40px menutup ruang yang sudah dimiliki
+   badge/grid (padding-top grid + badge yang menonjol) dan margin bawah pager.
+   ====================================================== */
+.menu-layout > section {
+  width: 100%;                /* = 960u, mepet sisi kanan layar (sisa kanan 36.67u) */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start; /* kartu dimulai dari bagian atas, tidak turun ke tengah saat jumlah menu sedikit */
+  padding: calc(110 * var(--u)) 0 calc(110 * var(--u));     /* navbar -> kartu = kartu -> footer = 110 (lebih lega) */
 }
 
 /* KARTU PEMBUNGKUS LUAR (KOTAK ABU-ABU) */
@@ -134,7 +191,8 @@ aside {
   justify-content: center !important; 
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
   overflow: visible;
-  margin-top: 15px !important; 
+  margin-top: 0 !important;
+  zoom: calc(1.145 * var(--k, 1));  /* kartu 250 x 320px -> 286,2 x 366,4 u; ikut mengecil/membesar bersama skala layar */
 }
 
 /* KARTU HIJAU UTAMA DI DALAMNYA (PAS DI TENGAH KOTAK ABU-ABU) */
@@ -335,10 +393,14 @@ aside {
   align-items: center;
   justify-content: center;
   gap: 15px;
-  margin-top: 30px;
-  margin-bottom: 40px;
+  margin-top: 31px;
+  margin-bottom: 0;           /* blok menu berakhir tepat di pager -> jarak ke footer = jarak ke navbar */
   grid-column: 1 / -1;
+  zoom: var(--k, 1);
 }
+
+/* Hanya satu halaman -> pager kosong tidak ikut memakan ruang (jarak kartu -> footer tetap 110u) */
+.menu-pager:empty { display: none; }
 
 .menu-pager .nav-arrow {
   width: 35px;
@@ -612,22 +674,31 @@ aside {
 /* ======================================================
    RESPONSIF
    ====================================================== */
-@media (max-width: 1200px) {
-  .menu-grid {
-    grid-template-columns: repeat(2, 1fr);
-    justify-items: center;
-  }
-}
-
-@media (max-width: 768px) {
+/* HP kecil (<= 480px): sidebar di atas, kartu 1 kolom ukuran penuh.
+   Di atas 480px (termasuk zoom besar di desktop) layout desain 1440px dipakai apa adanya,
+   hanya diperkecil proporsional, jadi tetap 3 kartu dengan sidebar di kiri. */
+@media (max-width: 480px) and (pointer: coarse) {
   .menu-layout {
+    --k: 1;
+    --u: 1px;
     grid-template-columns: 1fr;
+    gap: 0;
+    padding: 0 !important;
+    min-height: 0;
   }
   aside {
     position: static;
+    padding: 24px 16px !important;
+    border-radius: 0 0 28px 28px !important;
+    box-shadow: none;
+    display: block;
   }
+  .kategori-list { gap: 10px; }
+  .kategori-list li { font-size: 15px; height: 38px; border-radius: 50px; }
+  .menu-layout > section { padding: 30px 0; }
   .menu-grid {
     grid-template-columns: 1fr;
+    justify-content: center;
     justify-items: center;
   }
 }
@@ -637,7 +708,14 @@ aside {
    Sidebar abu tua dengan batang putih, grid 3 kolom kartu putih, pager bulat putih.
    Diterapkan per bagian (sidebar / grid), sesuai kondisi pemuatannya masing-masing.
    ====================================================== */
-aside.skel-sidebar { background-color: #696969 !important; }
+aside.skel-sidebar {
+  background-color: #696969 !important;
+  padding: 25px 15px !important;                       /* skeleton tidak ikut padding sidebar desain */
+  justify-content: flex-start;
+  box-shadow: none;
+  border-right: 2px solid rgba(255, 255, 255, 0.4);
+}
+aside.skel-sidebar .kategori-list { gap: 8px; margin-top: 30px !important; }
 .kategori-list li.skel-bar {
   background: #fff !important; width: 80%; height: 30px; padding: 0; margin: 0 auto;
   border-radius: 8px; pointer-events: none; animation: pulse .9s ease-in-out infinite;

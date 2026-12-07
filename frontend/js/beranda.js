@@ -2,7 +2,11 @@
    PENGATURAN
 ======================================================= */
 const PLACEHOLDER_FOTO = "assets/placeholder.png"; // Placeholder gambar
-const BATAS_WAKTU      = 5000;  // Batas tunggu per data / peta (ms). Foto tidak dibatasi waktu: lambat tidak sama dengan gagal
+const BATAS_PETA       = 30000; // Batas tunggu peta (ms). Data API tidak dibatasi di sini: timeout 30 detik sudah diatur di api.js
+const TAMPIL_INFO_LAMBAT = false; // skenario tidak memakai pesan "koneksi lambat"
+const JEDA_LAMBAT      = 8000;  // Lewat sekian ms masih menunggu -> tampil pesan "koneksi lambat" (bukan "gagal")
+const CACHE_TTL        = 24 * 60 * 60 * 1000; // Data yang jarang berubah disimpan 24 jam di browser
+const CACHE_PATH       = [];
 
 /* =======================================================
    ESCAPE HTML (Mencegah XSS)
@@ -23,17 +27,72 @@ function tunggu(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Ambil data API. Hasil null = gagal.
-async function ambil(path) {
+/* Cache data yang jarang berubah (stale-while-revalidate):
+   kalau sudah ada di browser -> tampil langsung, lalu diperbarui diam-diam di belakang untuk kunjungan berikutnya. */
+function bacaCache(path) {
   try {
-    return await Promise.race([
-      fetchData(path),
-      tunggu(BATAS_WAKTU).then(() => null)
-    ]);
-  } catch (err) {
-    console.warn("Gagal mengambil " + path, err);
-    return null;
+    const mentah = localStorage.getItem("acala:v1:" + path);
+    if (!mentah) return null;
+    const { t, d } = JSON.parse(mentah);
+    return Date.now() - t < CACHE_TTL ? d : null;
+  } catch (e) { return null; }
+}
+function simpanCache(path, data) {
+  try { localStorage.setItem("acala:v1:" + path, JSON.stringify({ t: Date.now(), d: data })); } catch (e) { /* penyimpanan penuh / diblokir: abaikan */ }
+}
+
+/* Pesan "koneksi lambat": bukan error. Muncul kalau ada data yang masih ditunggu lewat JEDA_LAMBAT. */
+let sedangMenunggu = 0;
+let timerLambat = null;
+function mulaiMenunggu() {
+  sedangMenunggu++;
+  if (!timerLambat) {
+    timerLambat = setTimeout(() => { if (sedangMenunggu > 0) tampilkanInfoLambat(true); }, JEDA_LAMBAT);
   }
+}
+function selesaiMenunggu() {
+  sedangMenunggu = Math.max(0, sedangMenunggu - 1);
+  if (sedangMenunggu === 0) {
+    clearTimeout(timerLambat);
+    timerLambat = null;
+    tampilkanInfoLambat(false);
+  }
+}
+function tampilkanInfoLambat(tampil) {
+  if (!TAMPIL_INFO_LAMBAT) return;
+  let el = document.getElementById("info-lambat");
+  if (!tampil) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement("div");
+  el.id = "info-lambat";
+  el.setAttribute("role", "status");
+  el.innerHTML = '<span>Koneksi sedang lambat, mohon tunggu\u2026</span><button type="button">Coba lagi</button>';
+  el.querySelector("button").addEventListener("click", () => location.reload());
+  document.body.appendChild(el);
+}
+
+// Ambil data API. Hasil null = gagal sungguhan (error server / jaringan / lewat 30 detik di api.js).
+// Lambat TIDAK dianggap gagal: skeleton tetap tampil sampai data datang.
+async function ambil(path) {
+  const bisaCache = CACHE_PATH.includes(path);
+  const tersimpan = bisaCache ? bacaCache(path) : null;
+
+  const muat = async () => {
+    try {
+      const data = await fetchData(path);
+      if (data && bisaCache) simpanCache(path, data);
+      return data;
+    } catch (err) {
+      console.warn("Gagal mengambil " + path, err);
+      return null;
+    }
+  };
+
+  if (tersimpan !== null) { muat(); return tersimpan; }   // tampil dari cache, perbarui di belakang
+
+  mulaiMenunggu();
+  try { return await muat(); }
+  finally { selesaiMenunggu(); }
 }
 
 const POLA_GAMBAR = /\.(jpe?g|png|webp|gif|svg|avif)(\?.*)?$/i;
@@ -166,8 +225,11 @@ document.addEventListener("error", (e) => {
 /* =======================================================
    FORMAT RUPIAH & JAM
 ======================================================= */
+// Singkat harga ke satuan ribu: 17500 -> "17,5K", 18000 -> "18K", 18250 -> "18,25K".
+// Memakai koma sebagai pemisah desimal (format Indonesia), maksimal 2 angka di belakang koma.
 function rupiahSingkat(n) {
-  return Math.round(Number(n || 0) / 1000) + "K";
+  const ribuan = Math.round((Number(n) || 0) / 10) / 100;   // bulatkan ke 2 desimal
+  return String(ribuan).replace(".", ",") + "K";
 }
 
 function formatJam(teksJam) {
@@ -297,7 +359,7 @@ function pasangPeta(iframe, url) {
       else if (terjangkau === true && termuat) akhir(true);
     };
 
-    batas = setTimeout(() => akhir(false), BATAS_WAKTU);
+    batas = setTimeout(() => akhir(false), BATAS_PETA);
     if (!urlGoogleMaps(url) || navigator.onLine === false) {
       akhir(false);
       return;
@@ -442,6 +504,18 @@ async function tampilkanJam() {
    - Google Maps tidak bisa dibuka (link/embed salah, offline, terlalu lama)
                                  -> kotak biru muda + banner "Google Maps Tidak Dapat Diakses"
 ======================================================= */
+// Tunggu sampai elemen hampir masuk layar (400px sebelumnya). Embed Google Maps beratnya
+// sekitar 1 MB; kalau dimuat di awal ia menghabiskan bandwidth 3G dan membuat API/foto ikut lambat.
+function tungguMendekati(el) {
+  return new Promise(resolve => {
+    if (!el || !("IntersectionObserver" in window)) { resolve(); return; }
+    const io = new IntersectionObserver((entri) => {
+      if (entri.some(e => e.isIntersecting)) { io.disconnect(); resolve(); }
+    }, { rootMargin: "400px 0px" });
+    io.observe(el);
+  });
+}
+
 async function isiLokasi() {
   setPeta("memuat");
 
@@ -490,6 +564,7 @@ async function isiLokasi() {
   if (!linkOk) tampilkanBanner("Google Maps Tidak Dapat Diakses");
 
   const mapUrl = ambilUrlEmbed(l.link_maps_embed || l.maps_embed_url || l.peta_embed || "");
+  await tungguMendekati(document.getElementById("peta-wadah"));
   const petaOk = await pasangPeta(document.getElementById("peta"), mapUrl);
 
   if (petaOk) {
@@ -745,8 +820,8 @@ async function tampilkanSignature() {
       : "menu.html";
     return `
     <a class="best-card" href="${tujuan}">
-      <img src="${esc(cariGambar(m) || PLACEHOLDER_FOTO)}" alt="${esc(m.nama || "Menu")}" loading="lazy">
-      <h3>${esc(m.nama || "")}</h3>
+      <img src="${esc(cariGambar(m) || PLACEHOLDER_FOTO)}" alt="${esc(m.nama || "Menu")}" loading="lazy" decoding="async">
+      <h3 title="${esc(m.nama || "")}"><span>${esc(m.nama || "")}</span></h3>
       <small>${rupiahSingkat(m.harga)}</small>
     </a>`;
   }).join("");
@@ -758,11 +833,9 @@ async function tampilkanSignature() {
 ======================================================= */
 function mulaiBeranda() {
   mulaiSkeletonAwal();
-  tampilkanHero();
   tampilkanAbout();
   tampilkanReservasi();
   tampilkanJam();
-  tampilkanSignature();
   isiLokasi();
 }
 
