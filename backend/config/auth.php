@@ -19,7 +19,7 @@ const ADMIN_ALLOWED_ORIGINS = [
     'http://127.0.0.1',
     'http://localhost:5500',
     'http://127.0.0.1:5500',
-    'https://acalacafe.ifree.page', // <-- Tambahkan domain hosting Anda di sini
+    'https://acalacne.page.gd/', // <-- Tambahkan domain hosting Anda di sini
 ];
 
 /**
