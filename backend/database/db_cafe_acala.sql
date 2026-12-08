@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 02, 2026 at 05:08 AM
+-- Generation Time: Dec 08, 2026 at 05:05 AM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -43,6 +43,28 @@ CREATE TABLE `admin` (
 INSERT INTO `admin` (`id`, `username`, `password_hash`, `status`, `created_at`, `updated_at`) VALUES
 (1, 'admin', '$2y$10$M8kUR4T23xii7GoUxSHAPuKzRmziwj.z.Gw/bpuxnG5TYtrAQR2xq', 'aktif', '2026-10-07 04:18:13', '2026-10-07 04:18:13'),
 (2, 'admin_nonaktif', '$2y$10$gMAFtqASCRc8uvlCiZHcuexICvbzrXtA9BWRq94fD4Xb8cTKij5uW', 'nonaktif', '2026-12-02 05:07:45', '2026-12-02 05:07:45');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `app_error_log`
+--
+
+CREATE TABLE `app_error_log` (
+  `id` bigint UNSIGNED NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `severity` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'error',
+  `error_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `exception_class` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `exception_code` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `message` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `file` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `line` int UNSIGNED DEFAULT NULL,
+  `http_method` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `endpoint` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `http_status` smallint UNSIGNED DEFAULT NULL,
+  `request_id` char(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -433,6 +455,28 @@ INSERT INTO `reservation_rule` (`id`, `id_area`, `judul`, `isi`, `urutan`, `stat
 (9, NULL, 'Dekorasi dan Acara Khusus', 'Pelanggan yang ingin membawa dekorasi, kue, atau mengadakan acara khusus diharapkan menginformasikannya terlebih dahulu kepada pihak Café Acala melalui WhatsApp.', 9, 'aktif', '2026-11-08 13:22:42', '2026-11-08 13:22:42'),
 (10, NULL, 'Toleransi Keterlambatan', 'Apabila pelanggan belum hadir hingga 15 menit setelah jam yang telah disepakati dan tidak ada kabar, maka reservasi dianggap batal dan area dapat digunakan oleh pelanggan lain.', 10, 'aktif', '2026-11-08 13:22:42', '2026-11-08 13:22:42');
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `security_event_log`
+--
+
+CREATE TABLE `security_event_log` (
+  `id` bigint UNSIGNED NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `event_type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `severity` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'info',
+  `http_status` smallint UNSIGNED DEFAULT NULL,
+  `admin_id` int DEFAULT NULL,
+  `identifier_hash` char(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ip_address` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `http_method` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `endpoint` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `user_agent` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `request_id` char(12) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `detail` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 --
 -- Indexes for dumped tables
 --
@@ -443,6 +487,15 @@ INSERT INTO `reservation_rule` (`id`, `id_area`, `judul`, `isi`, `urutan`, `stat
 ALTER TABLE `admin`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `username` (`username`);
+
+--
+-- Indexes for table `app_error_log`
+--
+ALTER TABLE `app_error_log`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_created_at` (`created_at`),
+  ADD KEY `idx_code_time` (`error_code`,`created_at`),
+  ADD KEY `idx_sev_time` (`severity`,`created_at`);
 
 --
 -- Indexes for table `area`
@@ -518,6 +571,15 @@ ALTER TABLE `reservation_rule`
   ADD KEY `idx_reservation_rule_area` (`id_area`);
 
 --
+-- Indexes for table `security_event_log`
+--
+ALTER TABLE `security_event_log`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_created_at` (`created_at`),
+  ADD KEY `idx_type_time` (`event_type`,`created_at`),
+  ADD KEY `idx_ip_type_time` (`ip_address`,`event_type`,`created_at`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -526,6 +588,12 @@ ALTER TABLE `reservation_rule`
 --
 ALTER TABLE `admin`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `app_error_log`
+--
+ALTER TABLE `app_error_log`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `area`
@@ -580,6 +648,12 @@ ALTER TABLE `operating_hours`
 --
 ALTER TABLE `reservation_rule`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
+-- AUTO_INCREMENT for table `security_event_log`
+--
+ALTER TABLE `security_event_log`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- Constraints for dumped tables
