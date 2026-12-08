@@ -1,3 +1,4 @@
+
 // Uji otomatis frontend/js/analytics.js (tanpa browser, tanpa jaringan).
 // Jalankan: node .github/ci/analytics.test.js
 const fs = require("fs");
@@ -22,16 +23,37 @@ function env({ pathname = "/menu.html", hostname = "kafe.example", id = GOOD_ID,
   };
   sb.window = sb;
   vm.createContext(sb);
-  const code = id === null ? CODE : CODE.replace('"G-XXXXXXXXXX"; // <-- GANTI', JSON.stringify(id) + "; // <-- GANTI");
+
+  // Ganti nilai deklarasi secara fleksibel;
+  // tidak bergantung pada placeholder di analytics.js.
+  const idToUse = id === null ? "G-XXXXXXXXXX" : id;
+
+  const measurementIdPattern =
+    /(var\s+GA_MEASUREMENT_ID\s*=\s*)["'][^"']*["']/;
+
+  assert.match(
+    CODE,
+    measurementIdPattern,
+    "Deklarasi GA_MEASUREMENT_ID tidak ditemukan di analytics.js"
+  );
+
+  const code = CODE.replace(
+    measurementIdPattern,
+    (_, declaration) => declaration + JSON.stringify(idToUse)
+  );
+
   const load = () => vm.runInContext(code, sb);
   load();
+
   // JSON round-trip: objek dari vm punya prototype beda, deepStrictEqual butuh objek "biasa".
   const dl = () => JSON.parse(JSON.stringify(Array.from(sb.dataLayer || []).map((a) => Array.from(a))));
   const events = () => dl().filter((a) => a[0] === "event").map((a) => ({ name: a[1], params: a[2] }));
+
   const click = (href, closestMap = {}) => {
     const a = { id: "", getAttribute: () => href, closest: (sel) => (sel === "a[href]" ? a : closestMap[sel] || null) };
     clickHandlers.forEach((fn) => fn({ target: a }));
   };
+
   return { sb, scripts, dl, events, click, load, clickHandlers };
 }
 
@@ -75,8 +97,14 @@ test("skrip dimuat dua kali: tidak ada event atau skrip ganda", () => {
 });
 
 test("event halaman: home, event, gallery, reservasi", () => {
-  const map = { "/index.html": ["page_view"], "/": ["page_view"], "/event.html": ["page_view", "view_event"],
-    "/gallery.html": ["page_view", "view_gallery"], "/reservasi.html": ["page_view", "view_reservation"] };
+  const map = {
+    "/index.html": ["page_view"],
+    "/": ["page_view"],
+    "/event.html": ["page_view", "view_event"],
+    "/gallery.html": ["page_view", "view_gallery"],
+    "/reservasi.html": ["page_view", "view_reservation"]
+  };
+
   for (const [p, exp] of Object.entries(map)) {
     assert.deepStrictEqual(env({ pathname: p }).events().map((x) => x.name), exp, p);
   }
@@ -95,20 +123,25 @@ test("detail menu: view_menu_detail hanya berisi item_id; fungsi asli tetap dipa
   const e = env({ extra: { bukaDetailMenu: (id) => { called = id; } } });
   e.sb.bukaDetailMenu(12);
   assert.strictEqual(called, 12);
+
   const ev = e.events().filter((x) => x.name === "view_menu_detail");
   assert.strictEqual(ev.length, 1);
   assert.deepStrictEqual(ev[0].params, { page_name: "menu", item_id: 12 });
+
   // dimuat ulang: tidak dibungkus dua kali
-  e.load(); e.sb.bukaDetailMenu(13);
+  e.load();
+  e.sb.bukaDetailMenu(13);
   assert.strictEqual(e.events().filter((x) => x.name === "view_menu_detail").length, 2);
 });
 
 test("klik WhatsApp: tidak membawa href/teks formulir", () => {
   const e = env({ pathname: "/reservasi.html" });
   e.click("https://wa.me/6281234567890?text=Halo%20Budi%20081234567890", { footer: {} });
+
   const ev = e.events().filter((x) => x.name === "click_whatsapp");
   assert.strictEqual(ev.length, 1);
   assert.deepStrictEqual(ev[0].params, { source_page: "reservasi", placement: "footer", method: "link" });
+
   const dump = JSON.stringify(e.dl());
   assert.ok(!dump.includes("wa.me") && !dump.includes("Budi") && !dump.includes("6281234567890"));
 });
@@ -118,14 +151,26 @@ test("klik ke reservasi.html: click_reservation; tautan lain diabaikan", () => {
   e.click("reservasi.html", { "nav, header": {} });
   e.click("menu.html");
   e.click("https://www.instagram.com/acala");
-  const ev = e.events().filter((x) => x.name.startsWith("click_"));
-  assert.deepStrictEqual(ev, [{ name: "click_reservation", params: { source_page: "home", placement: "navbar" } }]);
+
+  const ev = e.events().filter((x) => x[0] === "event").map((x) => ({ name: x[1], params: x[2] }));
+  const clickEvents = ev.filter((x) => x.name.startsWith("click_"));
+
+  assert.deepStrictEqual(clickEvents, [
+    { name: "click_reservation", params: { source_page: "home", placement: "navbar" } }
+  ]);
 });
 
 test("acalaTrack: parameter di luar daftar putih dan nilai mirip data pribadi dibuang", () => {
   const e = env({ pathname: "/reservasi.html" });
-  e.sb.acalaTrack("click_whatsapp", { nama: "Budi", catatan: "meja dekat jendela", telepon: "08123456789",
-    method: "0812-3456-7890", placement: "a@b.com", source_page: "reservasi" });
+  e.sb.acalaTrack("click_whatsapp", {
+    nama: "Budi",
+    catatan: "meja dekat jendela",
+    telepon: "08123456789",
+    method: "0812-3456-7890",
+    placement: "a@b.com",
+    source_page: "reservasi"
+  });
+
   const last = e.events().pop();
   assert.deepStrictEqual(last.params, { source_page: "reservasi" });
 });
