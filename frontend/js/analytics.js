@@ -10,7 +10,7 @@
 (function () {
   "use strict";
 
-  var GA_MEASUREMENT_ID = "G-XXXXXXXXXX"; // <-- GANTI di sini (satu-satunya tempat)
+  var GA_MEASUREMENT_ID = "G-3R2RYR3QE1"; // <-- GANTI di sini (satu-satunya tempat)
   var TRACK_ON_LOCALHOST = false;         // true hanya bila ingin menguji dari komputer sendiri
 
   // Cegah pemasangan ganda bila skrip ini ter-load dua kali.
